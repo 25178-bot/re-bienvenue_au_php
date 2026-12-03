@@ -1,0 +1,5 @@
+# Déploiement Apache : tout ce qui n'est pas un fichier réel passe par index.php
+Options -Indexes
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [QSA,L]

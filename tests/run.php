@@ -1,0 +1,194 @@
+<?php
+/**
+ * Mini-runner de tests maison — aucune dépendance (pas de PHPUnit).
+ * Lancer : php tests/run.php
+ */
+declare(strict_types=1);
+
+$tmpDb = sys_get_temp_dir() . '/musee_test_' . getmypid() . '.sqlite';
+@unlink($tmpDb);
+putenv('MUSEE_DB=' . $tmpDb);
+
+require __DIR__ . '/../src/bootstrap.php';
+
+$_SESSION = [];
+$GLOBALS['__tests'] = [];
+$pass = 0; $fail = 0;
+
+function test(string $name, callable $fn): void { $GLOBALS['__tests'][$name] = $fn; }
+function ok(bool $cond, string $msg = ''): void { if (!$cond) throw new RuntimeException($msg ?: 'assertion échouée'); }
+function eq(mixed $a, mixed $b): void { if ($a !== $b) throw new RuntimeException('attendu ' . var_export($b, true) . ', obtenu ' . var_export($a, true)); }
+
+/** Simule une requête HTTP complète via l'application. Retourne [status, body]. */
+function request(string $method, string $uri, array $post = []): array {
+    $_POST = $post;
+    $_GET = [];
+    $q = parse_url($uri, PHP_URL_QUERY);
+    if ($q) parse_str($q, $_GET);
+    return App::handle($method, $uri);
+}
+
+/* ---------- Task 1 : noyau ---------- */
+test('e() échappe le HTML', fn() => eq(e('<a href="x">\'</a>'), '&lt;a href=&quot;x&quot;&gt;&#039;&lt;/a&gt;'));
+test('e(null) renvoie une chaîne vide', fn() => eq(e(null), ''));
+
+test('Router capture {slug}', function () {
+    $r = new Router();
+    $r->get('/oeuvre/{slug}', fn(array $p) => 'oeuvre:' . $p['slug']);
+    eq($r->dispatch('GET', '/oeuvre/crispr-cas9?x=1'), 'oeuvre:crispr-cas9');
+});
+test('Router lève NotFound sur route inconnue', function () {
+    $r = new Router();
+    try { $r->dispatch('GET', '/nulle-part'); ok(false, 'pas de NotFound'); } catch (NotFound) { ok(true); }
+});
+test('Router distingue GET et POST', function () {
+    $r = new Router();
+    $r->post('/x', fn() => 'post');
+    try { $r->dispatch('GET', '/x'); ok(false); } catch (NotFound) { ok(true); }
+    eq($r->dispatch('POST', '/x'), 'post');
+});
+
+test('Csrf refuse un faux jeton', fn() => eq(Csrf::check('faux'), false));
+test('Csrf refuse null', fn() => eq(Csrf::check(null), false));
+test('Csrf accepte son propre jeton', fn() => eq(Csrf::check(Csrf::token()), true));
+
+test('Memory::fade(0) vaut 0', fn() => eq(Memory::fade(0), 0.0));
+test('Memory::fade est plafonné à 0.85', fn() => ok(Memory::fade(999999) <= 0.85 && Memory::fade(999999) > 0.8));
+test('Memory::fade croît avec le temps', fn() => ok(Memory::fade(60) < Memory::fade(600)));
+test('Memory::restore remet l\'oubli à zéro', function () {
+    $_SESSION['memory_start'] = time() - 5000;
+    ok(Memory::level() > 0.3);
+    Memory::restore();
+    ok(Memory::level() < 0.01);
+});
+
+test('Svg::artwork est déterministe', fn() => eq(Svg::artwork('crispr', 'sante'), Svg::artwork('crispr', 'sante')));
+test('Svg::artwork diffère selon la graine', fn() => ok(Svg::artwork('a', 'sante') !== Svg::artwork('b', 'sante')));
+test('Svg::artwork produit un SVG sans script', function () {
+    $s = Svg::artwork('x', 'espace');
+    ok(str_starts_with($s, '<svg'));
+    ok(stripos($s, 'script') === false);
+});
+
+/* ---------- Task 2 : données ---------- */
+test('Seed : au moins 24 œuvres', fn() => ok((int) Database::pdo()->query('SELECT COUNT(*) FROM works')->fetchColumn() >= 24));
+test('Seed : 6 salles', fn() => eq((int) Database::pdo()->query('SELECT COUNT(*) FROM rooms')->fetchColumn(), 6));
+test('Seed : chaque œuvre a une salle', fn() => eq((int) Database::pdo()->query('SELECT COUNT(*) FROM works w LEFT JOIN rooms r ON r.id=w.room_id WHERE r.id IS NULL')->fetchColumn(), 0));
+test('Seed : années entre 2006 et 2046', fn() => eq((int) Database::pdo()->query('SELECT COUNT(*) FROM works WHERE year<2006 OR year>2046')->fetchColumn(), 0));
+test('Seed : au moins 8 questions de quiz', fn() => ok((int) Database::pdo()->query('SELECT COUNT(*) FROM quiz')->fetchColumn() >= 8));
+
+/* ---------- Task 3 : pages publiques ---------- */
+$pages = ['/', '/salles', '/frise', '/visite', '/recherche?q=a', '/ephemere', '/curiosites', '/souvenirs', '/livre-or', '/accessibilite', '/a-propos', '/conservateur'];
+foreach ($pages as $p) {
+    test("Page $p répond 200 sans <script>", function () use ($p) {
+        [$s, $b] = request('GET', $p);
+        eq($s, 200);
+        ok(stripos($b, '<script') === false, 'balise script trouvée');
+        ok(!preg_match('/\son[a-z]+\s*=/i', $b), 'attribut on* trouvé');
+    });
+}
+test('Œuvre existante répond 200', function () {
+    $slug = Database::pdo()->query('SELECT slug FROM works LIMIT 1')->fetchColumn();
+    [$s] = request('GET', "/oeuvre/$slug");
+    eq($s, 200);
+});
+test('Œuvre inexistante → 404', fn() => eq(request('GET', '/oeuvre/n-existe-pas')[0], 404));
+test('Slug malformé → 404', fn() => eq(request('GET', '/oeuvre/%3Cscript%3E')[0], 404));
+test('Salle inexistante → 404', fn() => eq(request('GET', '/salle/atlantide')[0], 404));
+test('Visite : étape hors bornes ramenée', function () {
+    [$s, $b] = request('GET', '/visite?etape=9999');
+    eq($s, 200);
+    ok(str_contains($b, 'data-etape="'), 'marqueur étape absent');
+    [$s2, $b2] = request('GET', '/visite?etape=-4');
+    ok(str_contains($b2, 'data-etape="1"'));
+});
+test('Recherche avec caractères spéciaux est échappée', function () {
+    [$s, $b] = request('GET', '/recherche?q=' . urlencode("%'<b>x"));
+    eq($s, 200);
+    ok(!str_contains($b, "<b>x"), 'non échappé');
+});
+test('Recherche trouve CRISPR', function () {
+    [, $b] = request('GET', '/recherche?q=CRISPR');
+    ok(stripos($b, 'CRISPR') !== false);
+});
+test('Livre d\'or : POST sans CSRF → 403', fn() => eq(request('POST', '/livre-or', ['author' => 'a', 'message' => 'b'])[0], 403));
+test('Livre d\'or : message vide refusé', function () {
+    $before = (int) Database::pdo()->query('SELECT COUNT(*) FROM guestbook')->fetchColumn();
+    request('POST', '/livre-or', ['_csrf' => Csrf::token(), 'author' => 'Ada', 'message' => '   ', 'era' => '2026']);
+    eq((int) Database::pdo()->query('SELECT COUNT(*) FROM guestbook')->fetchColumn(), $before);
+});
+test('Livre d\'or : message > 500 refusé', function () {
+    $before = (int) Database::pdo()->query('SELECT COUNT(*) FROM guestbook')->fetchColumn();
+    request('POST', '/livre-or', ['_csrf' => Csrf::token(), 'author' => 'Ada', 'message' => str_repeat('a', 501), 'era' => '2026']);
+    eq((int) Database::pdo()->query('SELECT COUNT(*) FROM guestbook')->fetchColumn(), $before);
+});
+test('Livre d\'or : HTML injecté est échappé', function () {
+    $_SESSION['last_post'] = 0;
+    request('POST', '/livre-or', ['_csrf' => Csrf::token(), 'author' => 'Zed', 'message' => '<img src=x>bonjour', 'era' => '2046']);
+    [, $b] = request('GET', '/livre-or');
+    ok(str_contains($b, '&lt;img src=x&gt;bonjour'), 'message absent ou non échappé');
+});
+test('Accessibilité : POST enregistre la préférence', function () {
+    request('POST', '/accessibilite', ['_csrf' => Csrf::token(), 'theme' => 'contraste', 'taille' => 'grande', 'police' => 'lisible', 'motion' => 'reduit']);
+    $p = Prefs::current();
+    eq($p['theme'], 'contraste');
+    eq($p['taille'], 'grande');
+});
+test('Accessibilité : valeur inconnue ignorée', function () {
+    request('POST', '/accessibilite', ['_csrf' => Csrf::token(), 'theme' => '<evil>', 'taille' => 'xxl']);
+    eq(Prefs::current()['theme'], 'clair');
+});
+test('Quiz : bonne réponse restaure la mémoire', function () {
+    $_SESSION['memory_start'] = time() - 5000;
+    $q = Database::pdo()->query('SELECT id, answer FROM quiz LIMIT 1')->fetch();
+    request('POST', '/souvenirs', ['_csrf' => Csrf::token(), 'qid' => $q['id'], 'choix' => $q['answer']]);
+    ok(Memory::level() < 0.01);
+});
+test('SVG d\'œuvre servi', function () {
+    $slug = Database::pdo()->query('SELECT slug FROM works LIMIT 1')->fetchColumn();
+    [$s, $b] = request('GET', "/svg/$slug.svg");
+    eq($s, 200);
+    ok(str_starts_with($b, '<svg'));
+});
+
+/* ---------- Task 4 : conservateur ---------- */
+test('Login : mauvais mot de passe refusé', function () {
+    request('POST', '/conservateur', ['_csrf' => Csrf::token(), 'login' => 'conservateur', 'password' => 'mauvais']);
+    eq(Auth::check(), false);
+});
+test('Login : bon mot de passe accepté', function () {
+    request('POST', '/conservateur', ['_csrf' => Csrf::token(), 'login' => 'conservateur', 'password' => 'Nuit2046!']);
+    eq(Auth::check(), true);
+});
+test('Conservateur : ajout d\'une œuvre', function () {
+    $room = (int) Database::pdo()->query('SELECT id FROM rooms LIMIT 1')->fetchColumn();
+    request('POST', '/conservateur/oeuvre', ['_csrf' => Csrf::token(), 'title' => 'Test Machine', 'year' => '2031', 'room_id' => $room, 'inventor' => 'Équipe test', 'summary' => 'Résumé', 'story' => 'Histoire', 'kind' => 'invention']);
+    eq((int) Database::pdo()->query("SELECT COUNT(*) FROM works WHERE title='Test Machine'")->fetchColumn(), 1);
+});
+test('Conservateur : année invalide refusée', function () {
+    $room = (int) Database::pdo()->query('SELECT id FROM rooms LIMIT 1')->fetchColumn();
+    request('POST', '/conservateur/oeuvre', ['_csrf' => Csrf::token(), 'title' => 'Hors temps', 'year' => '1900', 'room_id' => $room, 'inventor' => 'x', 'summary' => 'x', 'story' => 'x', 'kind' => 'invention']);
+    eq((int) Database::pdo()->query("SELECT COUNT(*) FROM works WHERE title='Hors temps'")->fetchColumn(), 0);
+});
+test('Conservateur : suppression', function () {
+    $id = (int) Database::pdo()->query("SELECT id FROM works WHERE title='Test Machine'")->fetchColumn();
+    request('POST', '/conservateur/supprimer', ['_csrf' => Csrf::token(), 'id' => $id]);
+    eq((int) Database::pdo()->query("SELECT COUNT(*) FROM works WHERE title='Test Machine'")->fetchColumn(), 0);
+});
+test('Déconnexion', function () {
+    request('POST', '/conservateur/sortie', ['_csrf' => Csrf::token()]);
+    eq(Auth::check(), false);
+});
+test('Page admin protégée après déconnexion', function () {
+    [$s, $b] = request('GET', '/conservateur/oeuvre');
+    ok($s === 302 || str_contains($b, 'name="password"'));
+});
+
+/* ---------- exécution ---------- */
+foreach ($GLOBALS['__tests'] as $name => $fn) {
+    try { $fn(); $pass++; echo "  \u{2713} $name\n"; }
+    catch (Throwable $t) { $fail++; echo "  \u{2717} $name\n      → " . $t->getMessage() . "\n"; }
+}
+echo "\n$pass réussis, $fail échoués\n";
+@unlink($tmpDb);
+exit($fail ? 1 : 0);
