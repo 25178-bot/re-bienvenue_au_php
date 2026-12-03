@@ -57,7 +57,7 @@ return function (Router $r): void {
     $r->get('/svg/{slug}\.svg', function (array $p) use ($work) {
         $w = $work($p['slug']) ?? throw new NotFound();
         App::$headers = ['Content-Type' => 'image/svg+xml; charset=UTF-8', 'Cache-Control' => 'public, max-age=86400'];
-        return Svg::artwork($w['slug'], $w['room_slug']);
+        return Svg::artwork($w['slug'], $w['room_slug'], (int) $w['year']);
     });
 
     /* ---------------- Frise chronologique ---------------- */
@@ -132,7 +132,9 @@ return function (Router $r): void {
         $all = Database::all('SELECT q.*, w.slug AS work_slug, w.title AS work_title FROM quiz q LEFT JOIN works w ON w.id = q.work_id ORDER BY q.id');
         $i = ($_SESSION['quiz_i'] ?? 0) % max(1, count($all));
         return page('souvenirs', ['title' => 'Restaurer mes souvenirs', 'q' => $all[$i] ?? null,
-            'clarity' => Memory::clarity(), 'restored' => $_SESSION['restored'] ?? 0, 'score' => $_SESSION['quiz_score'] ?? [0, 0]]);
+            'num' => $i + 1, 'total' => count($all), 'elapsed' => Memory::elapsed(),
+            'clarity' => Memory::clarity(), 'in10' => Memory::clarityIn(600), 'in30' => Memory::clarityIn(1800),
+            'restored' => $_SESSION['restored'] ?? 0, 'score' => $_SESSION['quiz_score'] ?? [0, 0]]);
     });
 
     $r->post('/souvenirs', function () {

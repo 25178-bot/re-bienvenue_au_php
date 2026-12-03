@@ -34,6 +34,18 @@ final class Memory
         $_SESSION['restored'] = ($_SESSION['restored'] ?? 0) + 1;
     }
 
+    /** Secondes écoulées depuis l'arrivée ou la dernière restauration. */
+    public static function elapsed(): int
+    {
+        return max(0, time() - self::start());
+    }
+
+    /** Netteté prévue (en %) dans $inSeconds secondes. */
+    public static function clarityIn(int $inSeconds): int
+    {
+        return (int) round((1 - self::fade(self::elapsed() + $inSeconds)) * 100);
+    }
+
     /** Pourcentage de souvenirs encore nets (pour l'affichage). */
     public static function clarity(): int
     {

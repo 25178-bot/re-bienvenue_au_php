@@ -8,8 +8,10 @@ declare(strict_types=1);
  */
 final class Svg
 {
-    public static function artwork(string $seed, string $room, int $w = 480, int $h = 360): string
+    public static function artwork(string $seed, string $room, int $year = 0, int $w = 480, int $h = 360): string
     {
+        $motif = Motifs::draw($seed, Theme::room($room)[1], Theme::SODIUM, Theme::room($room)[2]);
+        $futur = $year > 2026;
         [$bg, $paper, $mid] = Theme::room($room);
         $accent = $room === 'quotidien' ? '#9DC1EE' : Theme::SODIUM;
         $rng = self::rng($seed);
@@ -24,10 +26,16 @@ final class Svg
             . '</defs>';
         $out .= sprintf('<rect width="%d" height="%d" fill="url(#bg)"/>', $w, $h);
 
-        // Trame de papier cyanotype
+        // Trame de papier cyanotype (quadrillage de plan quand l'œuvre a son illustration)
         for ($y = 12; $y < $h; $y += 24) {
             $out .= sprintf('<line x1="0" y1="%d" x2="%d" y2="%d" stroke="%s" stroke-opacity=".05"/>', $y, $w, $y, $paper);
         }
+        if ($motif) {
+            for ($x = 12; $x < $w; $x += 24) {
+                $out .= sprintf('<line x1="%d" y1="0" x2="%d" y2="%d" stroke="%s" stroke-opacity=".04"/>', $x, $x, $h, $paper);
+            }
+        }
+        $head = $out; $out = '';
 
         switch ($room) {
             case 'espace':
@@ -107,7 +115,22 @@ final class Svg
                 }
         }
 
+        // Fond de salle discret + illustration propre à l'œuvre (ou motif de salle seul pour une œuvre sans illustration)
+        $out = $head . ($motif ? '<g opacity=".16">' . $out . '</g>' : $out);
+        if ($motif) {
+            $out .= $futur
+                ? '<g class="souvenir-du-futur" stroke-dasharray="9 5" opacity=".92">' . $motif . '</g>'
+                : $motif;
+        }
+
         $out .= sprintf('<rect width="%d" height="%d" fill="url(#spot)"/><rect width="%d" height="%d" fill="url(#vig)"/>', $w, $h, $w, $h);
+
+        // Plaque gravée avec l'année ; en pointillés pour un souvenir du futur
+        if ($year > 0) {
+            $out .= sprintf('<g transform="translate(%d %d)"><rect width="76" height="30" rx="2" fill="#0A1424" fill-opacity=".85" stroke="%s" stroke-opacity=".7"%s/>'
+                . '<text x="38" y="21" text-anchor="middle" font-family="Palatino Linotype, Book Antiqua, Georgia, serif" font-size="18" fill="%s" letter-spacing="1">%d</text></g>',
+                16, $h - 46, Theme::SODIUM, $futur ? ' stroke-dasharray="4 3"' : '', $paper, $year);
+        }
         return $out . '</svg>';
     }
 

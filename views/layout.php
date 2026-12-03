@@ -46,7 +46,7 @@ $active = fn(string $href) => $path === $href || ($href === '/salles' && str_sta
 
     <a class="memory" href="/souvenirs" title="Les souvenirs du futur s'effacent avec le temps. Répondez au quiz pour les restaurer.">
       <span class="memory__bar" aria-hidden="true"><span style="width: <?= $clarity ?>%"></span></span>
-      <span>Souvenirs nets : <strong><?= $clarity ?> %</strong></span>
+      <span>Souvenirs <strong><?= $clarity ?> %</strong><span class="sr"> encore nets</span></span>
     </a>
   </div>
 </header>

@@ -172,6 +172,31 @@ test('Galerie SVG calme quand l\'utilisateur refuse les animations', function ()
 });
 test('L\'accueil affiche la galerie', fn() => ok(str_contains(request('GET', '/')[1], '/decor/galerie.svg')));
 
+test('Chaque œuvre du musée a sa propre illustration', function () {
+    $missing = [];
+    foreach (Database::all('SELECT slug FROM works') as $w) if (!Motifs::has($w['slug'])) $missing[] = $w['slug'];
+    eq($missing, []);
+});
+test('Deux œuvres de la même salle ont des images différentes dans leur motif', function () {
+    ok(Motifs::draw('le-velo-en-libre-service', '#fff', '#f90', '#999') !== Motifs::draw('l-ordinateur-a-35-dollars', '#fff', '#f90', '#999'));
+});
+test('L\'image affiche l\'année de l\'œuvre', fn() => ok(str_contains(Svg::artwork('philae-se-pose-sur-une-comete', 'espace', 2014), '>2014<')));
+test('Une œuvre du futur a un trait de souvenir (pointillés)', function () {
+    ok(str_contains(Svg::artwork('premier-equipage-sur-mars', 'espace', 2036), 'stroke-dasharray'));
+    ok(!str_contains(Svg::artwork('curiosity-se-pose-sur-mars', 'espace', 2012), 'souvenir-du-futur'));
+});
+test('Une œuvre ajoutée sans motif garde une image de salle', fn() => ok(str_starts_with(Svg::artwork('oeuvre-inconnue', 'climat', 2031), '<svg')));
+test('Souvenirs : la question est numérotée', fn() => ok(str_contains(request('GET', '/souvenirs')[1], 'Question ')));
+test('Souvenirs : après une bonne réponse, la page explique le 100 %', function () {
+    Memory::restore();
+    [, $b] = request('GET', '/souvenirs');
+    ok(str_contains($b, 'vous venez de les restaurer'));
+});
+test('Souvenirs : la page annonce le rythme d\'oubli', function () {
+    $_SESSION['memory_start'] = time() - 600;
+    ok(str_contains(request('GET', '/souvenirs')[1], 'Dans 10 minutes'));
+});
+
 /* ---------- Task 4 : conservateur ---------- */
 test('Login : mauvais mot de passe refusé', function () {
     request('POST', '/conservateur', ['_csrf' => Csrf::token(), 'login' => 'conservateur', 'password' => 'mauvais']);
