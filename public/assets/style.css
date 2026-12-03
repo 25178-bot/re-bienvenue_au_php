@@ -78,8 +78,8 @@ sup { line-height: 0; }
    Souvenirs qui s'effacent : --fade est calculé par PHP (0 → 0,85)
    ------------------------------------------------------------------ */
 .souvenir {
-  opacity: calc(1 - var(--fade) * .8);
-  filter: blur(calc(var(--fade) * 1.6px));
+  opacity: calc(1 - var(--fade) * .4);
+  filter: blur(calc(var(--fade) * .5px));
   transition: opacity .6s, filter .6s;
 }
 .souvenir:hover, .souvenir:focus-within { opacity: 1; filter: none; }
@@ -206,7 +206,6 @@ sup { line-height: 0; }
     radial-gradient(ellipse 50% 60% at 20% 20%, rgb(157 193 238 / calc((1 - var(--t)) * .14)), transparent 70%),
     linear-gradient(180deg, #060D1A 0%, #132A4C 55%, var(--cyan) 100%);
   /* Le voyage : --t va de 0 (2006) à 1 (2046) et revient, et tout le héros suit */
-  animation: voyage 18s cubic-bezier(.65,0,.35,1) infinite alternate, voyage-an 18s cubic-bezier(.65,0,.35,1) infinite alternate;
 }
 @property --t { syntax: "<number>"; inherits: true; initial-value: .5; }
 @property --an { syntax: "<integer>"; inherits: true; initial-value: 2026; }
@@ -253,11 +252,8 @@ sup { line-height: 0; }
   border: 2px solid rgb(220 232 247 / .7); border-bottom: 0; border-radius: 50% 50% 0 0 / 38% 38% 0 0;
   box-shadow: 0 0 18px rgb(157 193 238 / .35), inset 0 0 18px rgb(157 193 238 / .2);
   transform: translate(-50%, -50%) scale(.03);
-  animation: warp-fly 9s cubic-bezier(.6,0,.9,.6) infinite; animation-delay: calc((var(--i) - 5.5) * 1.5s); }
+  }
 .warp__ring--futur { border: 2px dashed rgb(233 162 59 / .9); border-bottom: 0; box-shadow: 0 0 20px rgb(233 162 59 / .45), inset 0 0 20px rgb(233 162 59 / .25); }
-.warp__ring::before { content: attr(data-year); position: absolute; left: 50%; top: -.75em; translate: -50% 0; padding: 0 .3em;
-  font-family: var(--serif); font-size: 1.6rem; color: #DCE8F7; text-shadow: 0 0 12px rgb(157 193 238 / .8); }
-.warp__ring--futur::before { color: #FFD08A; text-shadow: 0 0 14px rgb(233 162 59 / .9); }
 @keyframes warp-fly {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(.03); }
   18% { opacity: 1; }
@@ -622,17 +618,14 @@ code { font-size: .92em; background: var(--card); border: 1px solid var(--rule);
   .voyage { bottom: .7rem; padding: .3rem .8rem .35rem; }
   .voyage__year::before { font-size: 1.25rem; }
   .voyage__era { font-size: .7rem; }
-  .warp__ring::before { font-size: 1.05rem; }
-}
+  }
 
 /* ------------------------------------------------------------------ Machine à voyager
    Les années sont des boutons radio : :has() arrête le voyage du tunnel, le fait
    glisser jusqu'à l'année choisie (transition de --t / --an) et ouvre sa capsule. */
 .hero { transition: --t 1.9s cubic-bezier(.65,0,.35,1), --an 1.9s cubic-bezier(.65,0,.35,1); }
 .hero:has(.dial__stop .dial__input:checked) { animation: none; }
-.hero:has(.dial__stop .dial__input:checked) .warp__ring {
-  animation: warp-fly 9s cubic-bezier(.6,0,.9,.6) calc((var(--i) - 5.5) * 1.5s) infinite,
-             var(--jump) 1.9s cubic-bezier(.5,0,.85,.4) calc(var(--i) * -.28s) 1 backwards; }
+.hero:has(.dial__stop .dial__input:checked) .warp__ring { animation: var(--jump) 1.9s cubic-bezier(.5,0,.85,.4) calc(var(--i) * .12s) 1 both; }
 .hero:has(.dial__stop .dial__input:checked) .warp::before { animation: warp-spin 60s linear infinite, var(--burst) 1.9s ease-out; }
 @keyframes warp-jump-a { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.02); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); filter: blur(3px); } }
 @keyframes warp-jump-b { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.02); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); filter: blur(3px); } }
@@ -641,21 +634,27 @@ code { font-size: .92em; background: var(--card); border: 1px solid var(--rule);
 @keyframes warp-burst-b { 0% { opacity: 1; scale: 1; } 35% { opacity: 1; scale: 1.5; } 100% { scale: 1; } }
 @keyframes warp-burst-c { 0% { opacity: 1; scale: 1; } 35% { opacity: 1; scale: 1.5; } 100% { scale: 1; } }
 
-.machine { margin-top: clamp(2.5rem, 6vw, 4rem); }
-.machine__title { font-size: clamp(1.4rem, 2.6vw, 2rem); margin: 0 0 1.4rem; color: var(--on-cyan); }
+.machine { margin-top: clamp(2.5rem, 6vw, 4rem); padding-top: clamp(1.8rem, 4vw, 2.6rem); border-top: 1px solid rgb(157 193 238 / .2); }
+.machine__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem 2rem; margin-bottom: 1.4rem; }
+.machine__title { font-size: clamp(1.5rem, 2.8vw, 2.1rem); margin: 0; color: var(--on-cyan); }
+.machine__hint { margin: 0; max-width: 52ch; color: rgb(241 244 247 / .75); }
 
 .dial { border: 0; margin: 0; padding: 0; display: flex; align-items: center; gap: 1.2rem; }
 .dial__input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .dial label { cursor: pointer; }
 
-/* Bouton « Laisser voyager » */
+/* Boutons Lancer / Arrêter le voyage : un seul visible à la fois */
 .dial__auto { flex: none; position: relative; }
-.dial__auto label { display: inline-flex; align-items: center; gap: .55rem; padding: .5rem 1rem; border-radius: 999px; font-size: .92em;
-  border: 1px solid rgb(255 255 255 / .3); background: rgb(255 255 255 / .06); transition: background .3s, border-color .3s, color .3s; }
-.dial__auto label:hover { background: rgb(255 255 255 / .12); }
-.dial__auto .dial__input:checked + label { border-color: var(--sodium); color: #FFE3B0; background: rgb(233 162 59 / .14); }
-.dial__spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; }
-.dial__auto .dial__input:checked + label .dial__spin { animation: warp-spin 1.4s linear infinite; }
+.dial__auto label { display: inline-flex; align-items: center; gap: .6rem; padding: .6rem 1.15rem; border-radius: 999px; font-weight: 600; font-size: .95em;
+  transition: background .3s, border-color .3s, transform .3s, box-shadow .3s; }
+.dial__playbtn { background: var(--sodium); color: #16202E; box-shadow: 0 8px 24px -8px rgb(233 162 59 / .7); }
+.dial__playbtn:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -8px rgb(233 162 59 / .9); }
+.dial__stopbtn { display: none !important; border: 1px solid var(--sodium); color: #FFE3B0; background: rgb(233 162 59 / .12); }
+.dial__stopbtn:hover { background: rgb(233 162 59 / .22); }
+.machine:has(#an-auto:checked) .dial__playbtn { display: none; }
+.machine:has(#an-auto:checked) .dial__stopbtn { display: inline-flex !important; }
+.dial__play { width: 0; height: 0; border-block: 6px solid transparent; border-left: 10px solid currentColor; }
+.dial__square { width: 10px; height: 10px; border-radius: 2px; background: currentColor; animation: dot-ping 1.6s ease-out infinite; }
 
 /* Le cadran */
 .dial__scroller { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; padding-block: .2rem; }
@@ -687,10 +686,13 @@ code { font-size: .92em; background: var(--card); border: 1px solid var(--rule);
 @keyframes dot-ping { 70% { box-shadow: 0 0 0 3px var(--sodium), 0 0 0 16px rgb(233 162 59 / 0); } }
 
 /* Les capsules */
-.capsules { position: relative; margin-top: 1.6rem; min-height: 4rem; }
-.capsule { display: none; }
-.machine:has(#an-auto:checked) .capsule--auto { display: block; }
-.capsule--auto p { max-width: 62ch; margin: 0; color: rgb(241 244 247 / .8); animation: card-in .8s ease both; }
+/* Les capsules s'empilent dans la même case : pendant le voyage, la hauteur ne bouge pas */
+.capsules { position: relative; display: grid; margin-top: 1.6rem; }
+.capsule { display: none; grid-area: 1 / 1; position: relative; overflow: hidden; }
+.machine:has(#an-stop:checked) .capsule--intro { display: block; }
+.capsule__intro { margin: 0; max-width: 62ch; color: rgb(241 244 247 / .85); animation: card-in .8s ease both; }
+.capsule__timer { position: absolute; left: 0; right: 0; top: 0; height: 3px; transform-origin: left; transform: scaleX(0);
+  background: linear-gradient(90deg, #9DC1EE, var(--sodium)); }
 .capsule { grid-template-columns: minmax(200px, 15rem) 1fr; gap: clamp(1.2rem, 3vw, 2.5rem); align-items: start;
   padding: clamp(1.2rem, 2.5vw, 2rem); border-radius: 18px; background: rgb(6 13 26 / .55); border: 1px solid rgb(157 193 238 / .25);
   box-shadow: 0 30px 70px -30px rgb(0 0 0 / .6); backdrop-filter: blur(6px); animation: capsule-open .9s cubic-bezier(.2,.8,.2,1) both; transform-origin: 50% 0; }
@@ -729,4 +731,5 @@ code { font-size: .92em; background: var(--card); border: 1px solid var(--rule);
   .capsule { grid-template-columns: 1fr; }
 }
 :root[data-theme="contraste"] .capsule { background: #000; border-color: #FFF; backdrop-filter: none; }
-.capsule.capsule--auto { padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; animation: none; }
+.capsule.capsule--intro { padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; animation: none; }
+@keyframes warp-tour { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.02); } 4% { opacity: 1; } 32% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } }

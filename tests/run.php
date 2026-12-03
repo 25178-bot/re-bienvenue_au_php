@@ -355,12 +355,13 @@ test('GET /guide?q=… propose des œuvres avec liens, source locale', function 
 test('GET /guide?q[]=x ne plante pas', fn() => eq(request('GET', '/guide?q[]=x')[0], 200));
 
 /* ---------- Machine à voyager (accueil) ---------- */
-test('Accueil : un bouton par année qui a des œuvres, mode voyage coché par défaut', function () {
+test('Accueil : un bouton par année, musée immobile au départ', function () {
     $b = request('GET', '/')[1];
     $years = array_map('intval', Database::pdo()->query('SELECT DISTINCT year FROM works ORDER BY year')->fetchAll(PDO::FETCH_COLUMN));
     foreach ($years as $y) ok(str_contains($b, 'id="an-' . $y . '"'), "année $y absente");
     ok(!str_contains($b, 'id="an-2007x"'));
-    ok((bool) preg_match('/id="an-auto"[^>]*checked/', $b), 'mode voyage non coché');
+    ok((bool) preg_match('/id="an-stop"[^>]*checked/', $b), 'le musée doit être immobile au départ');
+    ok(str_contains($b, 'id="an-auto"') && !preg_match('/id="an-auto"[^>]*checked/', $b), 'bouton de voyage absent ou coché');
 });
 test('Accueil : la capsule 2015 montre ses œuvres avec un lien', function () {
     $b = request('GET', '/')[1];
@@ -369,6 +370,13 @@ test('Accueil : la capsule 2015 montre ses œuvres avec un lien', function () {
 test('Accueil : choisir 2015 règle le tunnel sur 2015 (CSS généré)', function () {
     $b = request('GET', '/')[1];
     ok(str_contains($b, '.hero:has(#an-2015:checked)') && str_contains($b, '--an: 2015'), 'règle CSS absente');
+});
+test('Accueil : le voyage passe par chaque année (keyframes générées)', function () {
+    $b = request('GET', '/')[1];
+    ok(str_contains($b, '@keyframes tour-t'));
+    $years = Database::pdo()->query('SELECT DISTINCT year FROM works')->fetchAll(PDO::FETCH_COLUMN);
+    preg_match('/@keyframes tour-t \{(.*?)\n\}/s', $b, $m);
+    foreach ($years as $y) ok(str_contains($m[1] ?? '', '--an: ' . $y . ';'), "étape $y absente");
 });
 test('Accueil : toujours aucun JavaScript', fn() => ok(!preg_match('/<script|javascript:|\son[a-z]+=/i', request('GET', '/')[1])));
 
