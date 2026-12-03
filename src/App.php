@@ -21,6 +21,7 @@ final class App
     public static function handle(string $method, string $uri): array
     {
         self::$headers = ['Content-Type' => 'text/html; charset=UTF-8'];
+        $obLevel = ob_get_level();
         Memory::start();
         try {
             $body = self::router()->dispatch($method, $uri);
@@ -33,6 +34,13 @@ final class App
         } catch (Forbidden) {
             return [403, page('erreur', ['title' => 'Action refusée', 'code' => 403,
                 'message' => 'Le formulaire a expiré ou ne vient pas du musée. Rechargez la page puis réessayez.']), self::$headers];
+        } catch (Throwable $t) {
+            // Toute autre erreur : on journalise le détail, le visiteur voit une page propre (jamais de chemin ni de trace).
+            while (ob_get_level() > $obLevel) ob_end_clean();
+            error_log('[Musée 2046] ' . $t::class . ': ' . $t->getMessage() . ' @ ' . $t->getFile() . ':' . $t->getLine());
+            self::$headers = ['Content-Type' => 'text/html; charset=UTF-8'];
+            return [500, page('erreur', ['title' => 'Une salle est en travaux', 'code' => 500,
+                'message' => 'Un incident technique empêche d\'afficher cette page. Revenez au plan du musée et réessayez dans un instant.']), self::$headers];
         }
     }
 }

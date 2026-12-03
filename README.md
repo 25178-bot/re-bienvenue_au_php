@@ -50,7 +50,7 @@ Ouvrez ensuite http://localhost:8046. La base SQLite `data/musee.sqlite` se cré
 php tests/run.php
 ```
 
-Le mini-lanceur de tests est écrit en PHP, sans PHPUnit. Il vérifie 55 points : le routeur, le CSRF, la courbe d'oubli, le SVG déterministe, le contenu, chaque page (statut 200 et aucun script), les 404, l'injection HTML, les limites de formulaire, l'authentification et le CRUD.
+Le mini-lanceur de tests est écrit en PHP, sans PHPUnit. Il vérifie 66 points : le routeur, le CSRF, la courbe d'oubli, le SVG déterministe, le contenu, chaque page (statut 200 et aucun script), les 404, l'injection HTML, les limites de formulaire, l'authentification, le CRUD et les entrées hostiles (paramètres en tableau, cookie trafiqué, erreur interne → page 500 propre).
 
 ## Architecture
 

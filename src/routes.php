@@ -64,6 +64,8 @@ return function (Router $r): void {
     $r->get('/visite', function () use ($worksSql) {
         $stops = Database::all("$worksSql ORDER BY w.year, w.id");
         $n = count($stops);
+        if ($n === 0) return page('erreur', ['title' => 'Visite guidée', 'code' => 0,
+            'message' => 'Le musée n\'expose aucune œuvre pour le moment. Les conservateurs peuvent en ajouter depuis leur espace.']);
         $step = filter_var($_GET['etape'] ?? 1, FILTER_VALIDATE_INT) ?: 1;
         $step = max(1, min($n, $step));
         $_SESSION['visite_max'] = max($_SESSION['visite_max'] ?? 0, $step);
@@ -73,11 +75,10 @@ return function (Router $r): void {
 
     /* ---------------- Recherche ---------------- */
     $r->get('/recherche', function () use ($rooms, $worksSql) {
-        $q = trim((string) ($_GET['q'] ?? ''));
-        $q = mb_substr($q, 0, 80);
-        $salle = (string) ($_GET['salle'] ?? '');
-        $epoque = (string) ($_GET['epoque'] ?? '');
-        $type = (string) ($_GET['type'] ?? '');
+        $q = mb_substr(trim(qs('q')), 0, 80);
+        $salle = qs('salle');
+        $epoque = qs('epoque');
+        $type = qs('type');
 
         $where = []; $params = [];
         if ($q !== '') {
@@ -97,8 +98,8 @@ return function (Router $r): void {
 
     /* ---------------- Exposition éphémère (change chaque mois) ---------------- */
     $r->get('/ephemere', function () use ($worksSql) {
-        $month = (int) date('n'); $day = (int) date('j');
-        $night = $month === 12 && in_array($day, [3, 4], true); // la Nuit de l'Info !
+        $month = (int) date('n');
+        $night = Night::isOn(time()); // la Nuit de l'Info !
         if ($night) {
             $expo = ['name' => 'La Nuit des curiosités', 'verb' => 'Veiller', 'slug' => 'nuit',
                      'tagline' => 'Exposition d\'une seule nuit : visible jusqu\'au lever du soleil, le 4 décembre à 8 h 01.'];
@@ -107,8 +108,8 @@ return function (Router $r): void {
             $expo = Database::one('SELECT * FROM rooms WHERE position = ?', [$month % 6]);
             $works = Database::all("$worksSql WHERE r.id = ? ORDER BY w.year", [$expo['id']]);
         }
-        $end = $night ? date('Y') . '-12-04 08:01' : date('Y-m-t 23:59');
-        $left = max(0, strtotime($end) - time());
+        $end = $night ? Night::end(time()) : (int) strtotime(date('Y-m-t 23:59'));
+        $left = max(0, $end - time());
         return page('ephemere', ['title' => 'Exposition éphémère', 'expo' => $expo, 'works' => $works, 'night' => $night,
             'left' => $left, 'end' => $end]);
     });
@@ -149,13 +150,13 @@ return function (Router $r): void {
     $r->get('/livre-or', fn() => page('livre-or', [
         'title' => 'Livre d\'or',
         'entries' => Database::all('SELECT * FROM guestbook ORDER BY created_at DESC LIMIT 50'),
-        'old' => $_SESSION['old'] ?? [], 'errors' => $_SESSION['errors'] ?? [],
-    ] + (function () { unset($_SESSION['old'], $_SESSION['errors']); return []; })()));
+        'old' => $_SESSION['old_livre'] ?? [], 'errors' => $_SESSION['errors_livre'] ?? [],
+    ] + (function () { unset($_SESSION['old_livre'], $_SESSION['errors_livre']); return []; })()));
 
     $r->post('/livre-or', function () {
         Csrf::guard();
         $author = mb_substr(input('author'), 0, 60);
-        $message = input('message');
+        $message = str_replace("\r\n", "\n", input('message')); // un saut de ligne = 1 caractère, comme le navigateur
         $era = in_array(input('era'), ['2026', '2046'], true) ? input('era') : '2026';
         $errors = [];
         if ($author === '') $errors['author'] = 'Indiquez un nom ou un pseudonyme.';
@@ -164,8 +165,8 @@ return function (Router $r): void {
         if (time() - ($_SESSION['last_post'] ?? 0) < 20) $errors['message'] = 'Vous venez de signer. Attendez quelques secondes avant un nouveau message.';
 
         if ($errors) {
-            $_SESSION['errors'] = $errors;
-            $_SESSION['old'] = ['author' => $author, 'message' => $message, 'era' => $era];
+            $_SESSION['errors_livre'] = $errors;
+            $_SESSION['old_livre'] = ['author' => $author, 'message' => $message, 'era' => $era];
             redirect('/livre-or#signer');
         }
         Database::run('INSERT INTO guestbook(author, message, era) VALUES (?, ?, ?)', [$author, $message, $era]);
@@ -209,8 +210,8 @@ return function (Router $r): void {
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         $w = $id ? Database::one('SELECT * FROM works WHERE id = ?', [$id]) : null;
         if ($id && !$w) throw new NotFound();
-        $old = $_SESSION['old'] ?? null; $errors = $_SESSION['errors'] ?? [];
-        unset($_SESSION['old'], $_SESSION['errors']);
+        $old = $_SESSION['old_oeuvre'] ?? null; $errors = $_SESSION['errors_oeuvre'] ?? [];
+        unset($_SESSION['old_oeuvre'], $_SESSION['errors_oeuvre']);
         return page('admin-form', ['title' => $w ? 'Modifier une œuvre' : 'Nouvelle œuvre', 'w' => $old ?? $w ?? [],
             'rooms' => $rooms(), 'errors' => $errors]);
     });
@@ -219,6 +220,7 @@ return function (Router $r): void {
         Auth::require();
         Csrf::guard();
         $id = filter_var(input('id'), FILTER_VALIDATE_INT) ?: null;
+        if ($id && !Database::one('SELECT 1 FROM works WHERE id = ?', [$id])) throw new NotFound();
         $d = [
             'title' => mb_substr(input('title'), 0, 120), 'year' => input('year'), 'room_id' => (int) input('room_id'),
             'inventor' => mb_substr(input('inventor'), 0, 160), 'summary' => mb_substr(input('summary'), 0, 240),
@@ -234,7 +236,7 @@ return function (Router $r): void {
             if ($d[$k] === '') $errors[$k] = $msg;
         }
         if ($errors) {
-            $_SESSION['errors'] = $errors; $_SESSION['old'] = $d + ['id' => $id];
+            $_SESSION['errors_oeuvre'] = $errors; $_SESSION['old_oeuvre'] = $d + ['id' => $id];
             redirect(url('/conservateur/oeuvre', ['id' => $id]));
         }
         $d['year'] = $year;

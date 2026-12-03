@@ -72,6 +72,13 @@ function input(string $key, string $default = ''): string
     return is_scalar($v) ? trim((string) $v) : $default;
 }
 
+/** Paramètre GET en chaîne ('' s'il est absent ou envoyé sous forme de tableau). */
+function qs(string $key): string
+{
+    $v = $_GET[$key] ?? '';
+    return is_string($v) ? $v : '';
+}
+
 /** Position (en %) d'une année sur la frise 2006 → 2046. */
 function year_pos(int $year): float
 {

@@ -1,6 +1,6 @@
 <?php /** @var array $works */
 $decades = [];
-foreach ($works as $w) $decades[intdiv((int) $w['year'] - 2006, 10)][] = $w;
+foreach ($works as $w) $decades[min(3, intdiv((int) $w['year'] - 2006, 10))][] = $w; // 2046 rejoint 2036 – 2046
 $names = ['2006 – 2015 : les premiers pas', '2016 – 2025 : les grandes bascules', '2026 – 2035 : ce que nous avons vu venir', '2036 – 2046 : le monde que nous avons quitté'];
 ?>
 <section class="wrap section">

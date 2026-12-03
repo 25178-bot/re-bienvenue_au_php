@@ -6,13 +6,19 @@
 declare(strict_types=1);
 
 // Serveur intégré de PHP : laisser passer les fichiers statiques (CSS, favicon…)
+// (jamais les fichiers cachés comme .htaccess, ni les .php qui passent tous par ce contrôleur)
 if (PHP_SAPI === 'cli-server') {
-    $file = __DIR__ . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-    if ($file !== __DIR__ . '/' && is_file($file)) return false;
+    $path = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+    $file = __DIR__ . $path;
+    $safe = !str_contains($path, '/.') && !str_ends_with(strtolower($path), '.php');
+    if ($safe && $path !== '/' && is_file($file)) return false;
 }
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
+ini_set('display_errors', '0');          // aucune trace technique affichée au visiteur
+ini_set('log_errors', '1');
+ini_set('session.use_strict_mode', '1'); // refuse les identifiants de session inventés
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
 session_name('musee2046');
 session_start();

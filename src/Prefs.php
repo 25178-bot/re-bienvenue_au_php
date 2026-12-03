@@ -18,7 +18,8 @@ final class Prefs
 
     public static function current(): array
     {
-        $raw = json_decode($_COOKIE['musee_prefs'] ?? '', true);
+        $c = $_COOKIE['musee_prefs'] ?? '';
+        $raw = is_string($c) ? json_decode($c, true) : null;
         return self::sanitize(is_array($raw) ? $raw : []);
     }
 

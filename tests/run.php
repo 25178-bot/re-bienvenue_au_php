@@ -189,11 +189,67 @@ test('Page admin protégée après déconnexion', function () {
     ok($s === 302 || str_contains($b, 'name="password"'));
 });
 
+/* ---------- Relecture finale : entrées hostiles et cas limites ---------- */
+set_error_handler(function (int $no, string $msg) { throw new ErrorException($msg, 0, $no); });
+
+test('?q[]=x ne fait pas planter la page', fn() => eq(request('GET', '/salles?q[]=x')[0], 200));
+test('Filtres en tableau ignorés sans avertissement', fn() => eq(request('GET', '/recherche?salle[]=x&epoque[]=y&type[]=z')[0], 200));
+test('Cookie de préférences en tableau ignoré', function () {
+    $_COOKIE['musee_prefs'] = ['a' => 1];
+    try { eq(Prefs::current()['theme'], 'clair'); } finally { unset($_COOKIE['musee_prefs']); }
+});
+test('Erreur inattendue → page 500 propre', function () {
+    App::router()->get('/__boom', fn() => throw new LogicException('boom'));
+    [$s, $b] = request('GET', '/__boom');
+    eq($s, 500);
+    ok(!str_contains($b, 'boom'), 'message interne exposé');
+});
+test('Livre d\'or : sauts de ligne CRLF comptés comme 1 caractère', function () {
+    $_SESSION['last_post'] = 0;
+    $before = (int) Database::pdo()->query('SELECT COUNT(*) FROM guestbook')->fetchColumn();
+    request('POST', '/livre-or', ['_csrf' => Csrf::token(), 'author' => 'Léa', 'message' => str_repeat("abcdefghi\r\n", 50), 'era' => '2026']);
+    eq((int) Database::pdo()->query('SELECT COUNT(*) FROM guestbook')->fetchColumn(), $before + 1);
+});
+test('Erreurs du livre d\'or n\'apparaissent pas dans le formulaire conservateur', function () {
+    unset($_SESSION['errors_oeuvre'], $_SESSION['old_oeuvre']); // état laissé par « année invalide refusée »
+    $_SESSION['last_post'] = 0;
+    request('POST', '/livre-or', ['_csrf' => Csrf::token(), 'author' => '', 'message' => 'x', 'era' => '2026']);
+    request('POST', '/conservateur', ['_csrf' => Csrf::token(), 'login' => 'conservateur', 'password' => 'Nuit2046!']);
+    [, $b] = request('GET', '/conservateur/oeuvre');
+    ok(!str_contains($b, 'n\'est pas enregistrée'), 'erreurs partagées entre formulaires');
+    unset($_SESSION['errors_livre'], $_SESSION['old_livre']);
+});
+test('Modifier une œuvre inexistante → 404', function () {
+    $room = (int) Database::pdo()->query('SELECT id FROM rooms LIMIT 1')->fetchColumn();
+    [$s] = request('POST', '/conservateur/oeuvre', ['_csrf' => Csrf::token(), 'id' => 99999, 'title' => 'T', 'year' => '2030', 'room_id' => $room, 'inventor' => 'x', 'summary' => 'x', 'story' => 'x', 'kind' => 'invention']);
+    eq($s, 404);
+});
+test('Frise : pas de titre de décennie vide (2046 rangé avec 2036)', function () {
+    [, $b] = request('GET', '/frise');
+    ok(!str_contains($b, '<h2 class="decade"></h2>'));
+});
+test('Expo de la Nuit : active le 3 déc. au soir, finie le 4 déc. à 9 h', function () {
+    ok(Night::isOn(strtotime('2026-12-03 22:00')));
+    ok(Night::isOn(strtotime('2026-12-04 07:59')));
+    ok(!Night::isOn(strtotime('2026-12-04 09:00')));
+    ok(!Night::isOn(strtotime('2026-12-03 10:00')));
+});
+test('Visite guidée avec collection vide → page propre', function () {
+    $pdo = Database::pdo();
+    $pdo->exec('PRAGMA foreign_keys = OFF; BEGIN');
+    $pdo->exec('DELETE FROM works');
+    try { [$s, $b] = request('GET', '/visite'); eq($s, 200); ok(str_contains($b, 'aucune œuvre')); }
+    finally { $pdo->exec('ROLLBACK; PRAGMA foreign_keys = ON'); }
+});
+test('Hash factice d\'Auth est un vrai hash (temps constant)', fn() => ok(password_get_info(Auth::DUMMY_HASH)['algoName'] !== 'unknown'));
+
 /* ---------- exécution ---------- */
 foreach ($GLOBALS['__tests'] as $name => $fn) {
     try { $fn(); $pass++; echo "  \u{2713} $name\n"; }
     catch (Throwable $t) { $fail++; echo "  \u{2717} $name\n      → " . $t->getMessage() . "\n"; }
 }
 echo "\n$pass réussis, $fail échoués\n";
+restore_error_handler();
+Database::close();
 @unlink($tmpDb);
 exit($fail ? 1 : 0);

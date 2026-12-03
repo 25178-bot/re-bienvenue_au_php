@@ -32,6 +32,9 @@ final class Database
         return self::$pdo = $pdo;
     }
 
+    /** Ferme la connexion (utile aux tests pour supprimer le fichier). */
+    public static function close(): void { self::$pdo = null; }
+
     /** Requête préparée → toutes les lignes. */
     public static function all(string $sql, array $params = []): array
     {

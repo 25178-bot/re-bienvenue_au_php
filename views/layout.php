@@ -39,7 +39,7 @@ $active = fn(string $href) => $path === $href || ($href === '/salles' && str_sta
 
     <form class="search" action="/recherche" method="get" role="search">
       <label class="sr" for="q-top">Chercher une œuvre</label>
-      <input id="q-top" name="q" type="search" placeholder="Chercher une œuvre" value="<?= e($_GET['q'] ?? '') ?>">
+      <input id="q-top" name="q" type="search" placeholder="Chercher une œuvre" value="<?= e(qs('q')) ?>">
       <button type="submit">Chercher</button>
     </form>
 
