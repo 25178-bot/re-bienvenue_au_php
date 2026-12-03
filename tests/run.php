@@ -8,6 +8,7 @@ declare(strict_types=1);
 $tmpDb = sys_get_temp_dir() . '/musee_test_' . getmypid() . '.sqlite';
 @unlink($tmpDb);
 putenv('MUSEE_DB=' . $tmpDb);
+ini_set('error_log', sys_get_temp_dir() . '/musee_test_errors.log'); // le test « page 500 » journalise une erreur volontaire
 
 require __DIR__ . '/../src/bootstrap.php';
 

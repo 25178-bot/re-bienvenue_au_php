@@ -34,6 +34,17 @@ Les œuvres de **2006 à 2026 sont réelles** (CRISPR, ondes gravitationnelles, 
 
 Prérequis : PHP ≥ 8.1 avec l'extension `pdo_sqlite` (dans `php.ini` : `extension=pdo_sqlite`).
 
+**Le plus simple (Windows) :** ce script recharge le PATH, vérifie PHP, lance les tests puis ouvre le serveur.
+
+```powershell
+.\lancer.ps1
+```
+
+> Si PowerShell répond « php n'est pas reconnu » juste après l'installation de PHP, c'est que le terminal était ouvert avant :
+> fermez-le et rouvrez-le, ou utilisez `.\lancer.ps1`, qui recharge le PATH tout seul.
+
+**À la main :**
+
 ```powershell
 php -S localhost:8046 -t public public/index.php
 ```
