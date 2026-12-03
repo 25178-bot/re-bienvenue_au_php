@@ -7,7 +7,7 @@ $flash = flash();
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $nav = [
     '/salles' => 'Salles', '/frise' => 'Frise', '/visite' => 'Visite guidée',
-    '/ephemere' => 'Éphémère', '/curiosites' => 'Curiosités', '/livre-or' => 'Livre d\'or',
+    '/ephemere' => 'Éphémère', '/curiosites' => 'Curiosités', '/guide' => 'Guide', '/livre-or' => 'Livre d\'or',
 ];
 $active = fn(string $href) => $path === $href || ($href === '/salles' && str_starts_with($path, '/salle')) ? ' aria-current="page"' : '';
 ?><!DOCTYPE html>

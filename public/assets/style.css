@@ -465,3 +465,34 @@ code { font-size: .92em; background: var(--card); border: 1px solid var(--rule);
   .masthead, .foot, .search, .tour__nav, .pager { display: none; }
   .souvenir { opacity: 1; filter: none; }
 }
+
+/* ------------------------------------------------------------------ Guide */
+.ask { max-width: 52rem; margin: 2rem 0; }
+.ask label { display: block; font-weight: 600; margin-bottom: .4rem; }
+.ask__row { display: flex; gap: .6rem; }
+.ask__row input { flex: 1; min-width: 0; font: inherit; padding: .75rem .9rem; border: 1px solid var(--rule); border-radius: var(--radius-s); background: var(--card); color: var(--ink); }
+.ask__try { margin: .8rem 0 0; color: var(--muted); display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: baseline; }
+.guide-say { position: relative; max-width: 52rem; margin: 2rem 0 2.5rem; padding: 1.4rem 1.6rem; background: var(--card); border: 1px solid var(--rule); border-left: 4px solid var(--sodium); border-radius: var(--radius-s); }
+.guide-say__who { margin: 0 0 .4rem; font-weight: 600; color: var(--sodium-ink); }
+.guide-say__text { margin: 0; font-family: var(--serif); font-size: 1.2em; line-height: 1.55; }
+.guide-route__title { margin-bottom: 1.2rem; }
+.guide-route { list-style: none; counter-reset: etape; padding: 0; margin: 0 0 2.5rem; display: grid; gap: 1.6rem; max-width: 60rem; }
+.guide-step { counter-increment: etape; position: relative; display: grid; grid-template-columns: 2.6rem 200px 1fr; gap: 1.2rem; align-items: start; }
+.guide-step::before { content: counter(etape); display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--cyan); color: #fff; font-family: var(--serif); font-size: 1.2rem; }
+.guide-step:not(:last-child)::after { content: ""; position: absolute; left: 1.3rem; top: 2.9rem; bottom: -1.5rem; border-left: 2px dotted var(--rule); }
+.guide-step--futur::before { background: transparent; color: var(--sodium-ink); border: 2px dashed var(--sodium); }
+.guide-step__img { grid-column: 2; display: block; }
+.guide-step__img img { display: block; width: 100%; height: auto; }
+.guide-step > div { grid-column: 3; }
+.guide-step p { margin: .2rem 0; }
+.guide-step__year { color: var(--sodium-ink); }
+.guide-step__title { margin: .1rem 0 .3rem; font-size: 1.35rem; }
+.guide-step__why { color: var(--muted); font-size: .92em; }
+.guide-how { max-width: 52rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
+.guide-how summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 640px) {
+  .guide-step { grid-template-columns: 2.6rem 1fr; }
+  .guide-step__img { grid-column: 2; }
+  .guide-step > div { grid-column: 2; }
+  .ask__row { flex-direction: column; }
+}

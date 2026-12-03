@@ -102,6 +102,28 @@ return function (Router $r): void {
             'type' => $type, 'rooms' => $rooms(), 'results' => Database::all($sql, $params), 'searched' => $where !== []]);
     });
 
+    /* ---------------- Guide (IA maison + Claude en option) ---------------- */
+    $r->get('/guide', function () {
+        $q = mb_substr(trim(qs('q')), 0, 200);
+        $picks = []; $answer = ''; $source = 'local';
+        if ($q !== '') {
+            $works = Database::all('SELECT w.*, r.slug AS room_slug, r.name AS room_name, r.verb AS room_verb, r.tagline AS room_tagline FROM works w JOIN rooms r ON r.id = w.room_id');
+            $picks = Guide::recommend($q, $works);
+            $answer = Guide::intro($q, $picks);
+            // Claude raconte le parcours : 8 appels max par visiteur, réponses mises en cache dans la session
+            $cacheKey = md5(mb_strtolower($q));
+            $cached = $_SESSION['guide_ia'][$cacheKey] ?? null;
+            if (is_string($cached)) { $answer = $cached; $source = 'claude'; }
+            elseif ($picks !== [] && Claude::enabled() && ($_SESSION['guide_ia_calls'] ?? 0) < 8) {
+                $_SESSION['guide_ia_calls'] = ($_SESSION['guide_ia_calls'] ?? 0) + 1;
+                $text = Claude::ask($q, $picks);
+                if ($text !== null) { $answer = $text; $source = 'claude'; $_SESSION['guide_ia'][$cacheKey] = $text; }
+            }
+        }
+        return page('guide', ['title' => 'Demander au guide', 'q' => $q, 'picks' => $picks, 'answer' => $answer,
+            'source' => $source, 'iaOn' => Claude::enabled()]);
+    });
+
     /* ---------------- Exposition éphémère (change chaque mois) ---------------- */
     $r->get('/ephemere', function () use ($worksSql) {
         $month = (int) date('n');

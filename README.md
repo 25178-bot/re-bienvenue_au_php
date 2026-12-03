@@ -93,3 +93,18 @@ tests/run.php      tests
 - Mots de passe `password_hash` / `password_verify`, avec `session_regenerate_id` à la connexion.
 - Cookies `HttpOnly` et `SameSite=Lax`. En-têtes CSP, `nosniff` et `Referrer-Policy`.
 - Validation serveur de tous les champs (années 2006-2046, longueurs, listes fermées).
+
+## Le guide du musée (IA)
+
+Page `/guide` : le visiteur pose une question avec ses mots, le guide propose un parcours de 5 œuvres maximum, rangées par année.
+
+- **Guide local (toujours actif)** : `src/Guide.php`, écrit à la main en PHP pur. Il découpe la question en mots, retire les accents, les mots vides et les pluriels, reconnaît les thèmes, les époques (« futur », « histoire ») et les années, puis note chaque œuvre (TF-IDF simplifié). Il fonctionne sans Internet.
+- **Claude en option** : `src/Claude.php` appelle l'API Anthropic (modèle `claude-opus-5-5`) avec les flux HTTPS natifs de PHP, sans SDK, sans Composer et sans extension curl. Claude raconte le parcours déjà choisi par le guide, sans pouvoir en changer les œuvres. Limite : 8 appels par visiteur, réponses mises en cache dans la session. Si la clé manque, si l'API ne répond pas ou si elle refuse, le guide local répond.
+
+Pour activer Claude, donnez une clé avant de lancer le serveur :
+
+```powershell
+$env:CLAUDE_API_KEY = "votre-cle"; .\lancer.ps1
+```
+
+Autre solution : créez `config/ia.local.php` (ignoré par git) contenant `<?php return ['key' => 'votre-cle'];`.

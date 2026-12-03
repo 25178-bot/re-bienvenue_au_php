@@ -284,6 +284,76 @@ test('Visite guidée avec collection vide → page propre', function () {
 });
 test('Hash factice d\'Auth est un vrai hash (temps constant)', fn() => ok(password_get_info(Auth::DUMMY_HASH)['algoName'] !== 'unknown'));
 
+/* ---------- Guide IA ---------- */
+putenv('MUSEE_IA=off'); // jamais d'appel réseau pendant les tests
+$guideWorks = fn() => Database::all('SELECT w.*, r.slug AS room_slug, r.name AS room_name, r.verb AS room_verb, r.tagline AS room_tagline FROM works w JOIN rooms r ON r.id = w.room_id');
+
+test('Guide::tokens retire accents, mots vides et pluriels', function () {
+    $t = Guide::tokens('Les vaccins pour la Santé !');
+    ok(in_array('vaccin', $t, true), implode(',', $t));
+    ok(in_array('sante', $t, true));
+    ok(!in_array('les', $t, true) && !in_array('pour', $t, true) && !in_array('la', $t, true));
+});
+test('Guide : « santé » propose des œuvres de la Salle Hippocrate', function () use ($guideWorks) {
+    $picks = Guide::recommend('je veux voir des choses sur la santé', $guideWorks());
+    ok(count($picks) >= 3, 'trop peu de propositions');
+    foreach ($picks as $p) eq($p['work']['room_slug'], 'sante');
+});
+test('Guide : « Mars » trouve les œuvres martiennes', function () use ($guideWorks) {
+    $titles = array_map(fn($p) => $p['work']['title'], Guide::recommend('Mars', $guideWorks()));
+    ok(in_array('Curiosity se pose sur Mars', $titles, true), implode(' | ', $titles));
+    ok(in_array('Premier équipage sur Mars', $titles, true));
+});
+test('Guide : « futur » + « espace » ne garde que des souvenirs du futur', function () use ($guideWorks) {
+    $picks = Guide::recommend('l\'espace dans le futur', $guideWorks());
+    ok($picks !== []);
+    foreach ($picks as $p) ok($p['work']['year'] > 2026 && $p['work']['room_slug'] === 'espace', $p['work']['title']);
+});
+test('Guide : une année citée remonte l\'œuvre de cette année', function () use ($guideWorks) {
+    $picks = Guide::recommend('que s\'est-il passé en 2015 ?', $guideWorks());
+    ok($picks !== []);
+    ok(in_array(2015, array_map(fn($p) => (int) $p['work']['year'], $picks), true));
+});
+test('Guide : question vide ou incompréhensible → aucune proposition', function () use ($guideWorks) {
+    eq(Guide::recommend('', $guideWorks()), []);
+    eq(Guide::recommend('zzqx wvb', $guideWorks()), []);
+});
+test('Guide : chaque proposition explique pourquoi', function () use ($guideWorks) {
+    foreach (Guide::recommend('énergie et climat', $guideWorks()) as $p) ok($p['why'] !== '', $p['work']['title']);
+});
+test('Guide : parcours rangé par année, 5 œuvres max', function () use ($guideWorks) {
+    $years = array_map(fn($p) => (int) $p['work']['year'], Guide::recommend('climat', $guideWorks()));
+    ok(count($years) <= 5 && count($years) > 0);
+    $sorted = $years; sort($sorted); eq($years, $sorted);
+});
+test('Claude::payload utilise Opus 5.5 et ne parle que des œuvres choisies', function () use ($guideWorks) {
+    $picks = Guide::recommend('Mars', $guideWorks());
+    $p = Claude::payload('Parle-moi de Mars', $picks);
+    eq($p['model'], 'claude-opus-5-5');
+    eq($p['fallbacks'], 'default');
+    $user = $p['messages'][0]['content'];
+    ok(str_contains($user, 'Parle-moi de Mars') && str_contains($user, 'Curiosity se pose sur Mars'));
+});
+test('Claude::parse lit le texte, refuse un refus ou un JSON cassé', function () {
+    eq(Claude::parse('{"stop_reason":"end_turn","content":[{"type":"thinking","thinking":""},{"type":"text","text":"Bonjour"}]}'), 'Bonjour');
+    eq(Claude::parse('{"stop_reason":"refusal","content":[]}'), null);
+    eq(Claude::parse('pas du json'), null);
+    eq(Claude::parse('{"stop_reason":"end_turn","content":[]}'), null);
+});
+test('Claude::ask sans clé → null (repli local, aucun réseau)', fn() => eq(Claude::ask('Mars', []), null));
+test('GET /guide affiche le formulaire, sans JavaScript', function () {
+    [$s, $b] = request('GET', '/guide');
+    eq($s, 200);
+    ok(str_contains($b, 'name="q"') && !str_contains($b, '<script'));
+});
+test('GET /guide?q=… propose des œuvres avec liens, source locale', function () {
+    [$s, $b] = request('GET', '/guide?q=' . urlencode('les vaccins'));
+    eq($s, 200);
+    ok(str_contains($b, '/oeuvre/les-vaccins-a-arn-messager'), 'lien manquant');
+    ok(str_contains($b, 'Guide local'), 'source non indiquée');
+});
+test('GET /guide?q[]=x ne plante pas', fn() => eq(request('GET', '/guide?q[]=x')[0], 200));
+
 /* ---------- exécution ---------- */
 foreach ($GLOBALS['__tests'] as $name => $fn) {
     try { $fn(); $pass++; echo "  \u{2713} $name\n"; }

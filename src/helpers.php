@@ -55,13 +55,18 @@ function csrf_field(): string
 }
 
 /** Transforme un titre en slug ASCII. */
-function slugify(string $s): string
+/** Minuscules sans accents (translittération maison, sans l'extension intl). */
+function fold_accents(string $s): string
 {
     static $map = ['à'=>'a','â'=>'a','ä'=>'a','á'=>'a','ã'=>'a','ç'=>'c','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e',
         'î'=>'i','ï'=>'i','í'=>'i','ô'=>'o','ö'=>'o','ó'=>'o','õ'=>'o','ù'=>'u','û'=>'u','ü'=>'u','ú'=>'u',
         'ÿ'=>'y','ñ'=>'n','œ'=>'oe','æ'=>'ae','₂'=>'2'];
-    $s = strtr(mb_strtolower($s), $map);
-    $s = preg_replace('/[^a-z0-9]+/', '-', $s);
+    return strtr(mb_strtolower($s), $map);
+}
+
+function slugify(string $s): string
+{
+    $s = preg_replace('/[^a-z0-9]+/', '-', fold_accents($s));
     return trim((string) $s, '-') ?: 'oeuvre';
 }
 
