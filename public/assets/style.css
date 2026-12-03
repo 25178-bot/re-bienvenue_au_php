@@ -202,9 +202,16 @@ sup { line-height: 0; }
 .hero {
   color: var(--on-cyan); padding-block: clamp(2.5rem, 6vw, 4.5rem) 2rem; overflow: hidden; position: relative;
   background:
-    radial-gradient(ellipse 60% 50% at 78% 45%, rgba(233,162,59,.16), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 78% 45%, rgb(233 162 59 / calc(.06 + var(--t) * .22)), transparent 70%),
+    radial-gradient(ellipse 50% 60% at 20% 20%, rgb(157 193 238 / calc((1 - var(--t)) * .14)), transparent 70%),
     linear-gradient(180deg, #060D1A 0%, #132A4C 55%, var(--cyan) 100%);
+  /* Le voyage : --t va de 0 (2006) à 1 (2046) et revient, et tout le héros suit */
+  animation: voyage 18s cubic-bezier(.65,0,.35,1) infinite alternate, voyage-an 18s cubic-bezier(.65,0,.35,1) infinite alternate;
 }
+@property --t { syntax: "<number>"; inherits: true; initial-value: .5; }
+@property --an { syntax: "<integer>"; inherits: true; initial-value: 2026; }
+@keyframes voyage { 0%, 6% { --t: 0; } 94%, 100% { --t: 1; } }
+@keyframes voyage-an { 0%, 6% { --an: 2006; } 94%, 100% { --an: 2046; } }
 :root[data-theme="contraste"] .hero { background: #000; }
 .hero__grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
 .hero__kicker { color: var(--sodium); font-size: 1rem; }
@@ -214,7 +221,10 @@ sup { line-height: 0; }
 .hero__hall { margin: 0; position: relative; }
 .hero__hall img { width: 100%; aspect-ratio: 5 / 4; object-fit: cover; border-radius: 999px 999px 6px 6px;
   border: 1px solid rgba(157,193,238,.35);
-  box-shadow: 0 0 0 10px rgba(10,20,36,.6), 0 0 0 11px rgba(157,193,238,.2), 0 30px 80px -20px rgba(233,162,59,.35); }
+  box-shadow: 0 0 0 10px rgba(10,20,36,.6), 0 0 0 11px color-mix(in oklab, rgb(157 193 238 / .3), rgb(233 162 59 / .6) calc(var(--t) * 100%)),
+    0 30px 80px -20px rgb(233 162 59 / calc(.15 + var(--t) * .4));
+  /* Le passé est un vieux tirage sépia, le futur une image vive */
+  filter: sepia(calc((1 - var(--t)) * .55)) saturate(calc(.85 + var(--t) * .4)) brightness(calc(.92 + var(--t) * .12)); }
 .hero__hall::after { content: ""; position: absolute; inset: auto 10% -18px; height: 18px; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(233,162,59,.35), transparent); }
 @media (max-width: 860px) {
@@ -222,9 +232,53 @@ sup { line-height: 0; }
   .hero__hall { max-width: 460px; margin-inline: auto; width: 100%; }
 }
 .hero__span { display: flex; align-items: center; gap: 1rem; font-family: var(--serif); font-size: clamp(1.6rem, 4vw, 2.6rem); font-variant-numeric: oldstyle-nums; margin-bottom: 1.2rem; }
-.hero__dash { flex: 0 1 8rem; height: 2px; background: linear-gradient(90deg, var(--on-cyan) 50%, transparent 50%) 0 0 / 100% 100%, repeating-linear-gradient(90deg, var(--sodium) 0 6px, transparent 6px 12px); }
+.hero__track { position: relative; flex: 0 1 12rem; height: 2px; margin-inline: .3rem;
+  background: linear-gradient(90deg, var(--on-cyan) 50%, transparent 50%), repeating-linear-gradient(90deg, var(--sodium) 0 6px, transparent 6px 12px); }
+/* Le voyageur glisse sur la ligne du temps, son année au-dessus de lui */
+.hero__traveler { position: absolute; top: 50%; left: calc(var(--t) * 100%); width: 12px; height: 12px; translate: -50% -50%; border-radius: 50%;
+  background: color-mix(in oklab, #DCE8F7, #FFD08A calc(var(--t) * 100%));
+  box-shadow: 0 0 0 4px color-mix(in oklab, rgb(157 193 238 / .25), rgb(233 162 59 / .3) calc(var(--t) * 100%)), 0 0 18px 4px color-mix(in oklab, rgb(157 193 238 / .6), rgb(233 162 59 / .8) calc(var(--t) * 100%)); }
+.hero__traveler::after { counter-reset: an var(--an); content: counter(an); position: absolute; bottom: 150%; left: 50%; translate: -50% 0;
+  font-size: .5em; color: color-mix(in oklab, #DCE8F7, var(--sodium) calc(var(--t) * 100%)); font-variant-numeric: lining-nums tabular-nums; }
 .hero__lede { max-width: 60ch; font-size: 1.12em; opacity: .9; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.5rem; }
+
+/* Le tunnel du temps : des arches-années naissent au fond de la galerie et nous traversent */
+.warp { position: absolute; inset: 0; border-radius: 999px 999px 6px 6px; overflow: hidden; pointer-events: none; }
+.warp::before { content: ""; position: absolute; inset: -40%; opacity: calc(.35 + var(--t) * .4);
+  background: repeating-conic-gradient(from 0deg at 50% 52%, transparent 0 6deg, rgb(255 227 176 / .16) 6deg 6.5deg, transparent 6.5deg 13deg);
+  -webkit-mask: radial-gradient(circle at 50% 52%, transparent 6%, #000 45%); mask: radial-gradient(circle at 50% 52%, transparent 6%, #000 45%);
+  animation: warp-spin 60s linear infinite; }
+.warp__ring { position: absolute; left: 50%; top: 53%; width: 62%; height: 80%; opacity: 0;
+  border: 2px solid rgb(220 232 247 / .7); border-bottom: 0; border-radius: 50% 50% 0 0 / 38% 38% 0 0;
+  box-shadow: 0 0 18px rgb(157 193 238 / .35), inset 0 0 18px rgb(157 193 238 / .2);
+  transform: translate(-50%, -50%) scale(.03);
+  animation: warp-fly 9s cubic-bezier(.6,0,.9,.6) infinite; animation-delay: calc((var(--i) - 5.5) * 1.5s); }
+.warp__ring--futur { border: 2px dashed rgb(233 162 59 / .9); border-bottom: 0; box-shadow: 0 0 20px rgb(233 162 59 / .45), inset 0 0 20px rgb(233 162 59 / .25); }
+.warp__ring::before { content: attr(data-year); position: absolute; left: 50%; top: -.75em; translate: -50% 0; padding: 0 .3em;
+  font-family: var(--serif); font-size: 1.6rem; color: #DCE8F7; text-shadow: 0 0 12px rgb(157 193 238 / .8); }
+.warp__ring--futur::before { color: #FFD08A; text-shadow: 0 0 14px rgb(233 162 59 / .9); }
+@keyframes warp-fly {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.03); }
+  18% { opacity: 1; }
+  80% { opacity: .9; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.9); }
+}
+@keyframes warp-spin { to { rotate: 1turn; } }
+
+/* La plaque du voyage, au pied de l'arche */
+.voyage { position: absolute; left: 50%; bottom: 1.4rem; translate: -50% 0; display: grid; justify-items: center; gap: .1rem;
+  padding: .45rem 1.1rem .5rem; border-radius: 999px; background: rgb(6 13 26 / .72); backdrop-filter: blur(6px);
+  border: 1px solid color-mix(in oklab, rgb(157 193 238 / .45), rgb(233 162 59 / .8) calc(var(--t) * 100%)); }
+.voyage__year::before { counter-reset: an var(--an); content: counter(an); font-family: var(--serif); font-size: 1.7rem; line-height: 1;
+  color: color-mix(in oklab, #DCE8F7, #FFD08A calc(var(--t) * 100%)); font-variant-numeric: lining-nums tabular-nums; }
+.voyage__era { display: grid; font-size: .8rem; color: rgb(241 244 247 / .85); }
+.voyage__era > span { grid-area: 1 / 1; text-align: center; white-space: nowrap; }
+.voyage__past { opacity: calc((.51 - var(--t)) * 100); }
+.voyage__future { opacity: calc((var(--t) - .51) * 100); color: #FFD08A; }
+
+:root[data-theme="contraste"] .warp { display: none; }
+:root[data-theme="contraste"] .hero__hall img { filter: none; }
 
 .btn { display: inline-block; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
   background: var(--cyan); color: var(--on-cyan); border: 2px solid var(--cyan); padding: .65em 1.2em; border-radius: var(--radius-s); }
@@ -563,4 +617,10 @@ code { font-size: .92em; background: var(--card); border: 1px solid var(--rule);
   .guide-step__img { grid-column: 2; }
   .guide-step > div { grid-column: 2; }
   .ask__row { flex-direction: column; }
+}
+@media (max-width: 560px) {
+  .voyage { bottom: .7rem; padding: .3rem .8rem .35rem; }
+  .voyage__year::before { font-size: 1.25rem; }
+  .voyage__era { font-size: .7rem; }
+  .warp__ring::before { font-size: 1.05rem; }
 }

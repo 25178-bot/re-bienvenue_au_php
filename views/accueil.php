@@ -6,7 +6,7 @@ $calme = Prefs::current()['motion'] === 'reduit';
     <div class="hero__text">
       <p class="hero__kicker">Revenus de 2046, nous avons ouvert ce musée avant d'oublier.</p>
       <h1 class="hero__title">Le musée des réussites de l'Humanité</h1>
-      <p class="hero__span" aria-label="De 2006 à 2046"><span>2006</span><span class="hero__dash" aria-hidden="true"></span><span>2046</span></p>
+      <p class="hero__span" aria-label="De 2006 à 2046"><span>2006</span><span class="hero__track" aria-hidden="true"><span class="hero__traveler"></span></span><span>2046</span></p>
       <p class="hero__lede">
         Quarante ans d'inventions, de découvertes et d'aventures humaines.
         Les <?= (int) $stats['past'] ?> premières ont vraiment eu lieu. Les <?= (int) $stats['future'] ?> suivantes,
@@ -20,6 +20,15 @@ $calme = Prefs::current()['motion'] === 'reduit';
     <figure class="hero__hall">
       <img src="<?= url('/decor/galerie.svg', ['calme' => $calme ? '1' : null]) ?>" width="800" height="640"
            alt="La grande galerie du musée, la nuit : des arches s'enfoncent vers une porte lumineuse où se lève la lune.">
+      <span class="warp" aria-hidden="true">
+        <?php foreach ([2006, 2014, 2022, 2030, 2038, 2046] as $i => $y): ?>
+          <span class="warp__ring<?= $y > 2026 ? ' warp__ring--futur' : '' ?>" style="--i: <?= $i ?>" data-year="<?= $y ?>"></span>
+        <?php endforeach ?>
+      </span>
+      <figcaption class="voyage" aria-hidden="true">
+        <span class="voyage__year"></span>
+        <span class="voyage__era"><span class="voyage__past">Histoire vraie</span><span class="voyage__future">Souvenir du futur</span></span>
+      </figcaption>
     </figure>
   </div>
   <div class="wrap">
