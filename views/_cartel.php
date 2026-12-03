@@ -4,7 +4,7 @@ $future = (int) $w['year'] > 2026;
 ?>
 <article class="cartel<?= $future ? ' cartel--futur' : '' ?>">
   <a class="cartel__link" href="/oeuvre/<?= e($w['slug']) ?>">
-    <img class="cartel__img" src="/svg/<?= e($w['slug']) ?>.svg" alt="" width="480" height="360" loading="lazy">
+    <span class="frame<?= $future ? ' frame--futur' : '' ?>"><img class="cartel__img" src="/svg/<?= e($w['slug']) ?>.svg" alt="" width="480" height="360" loading="lazy"></span>
     <span class="cartel__year"><?= (int) $w['year'] ?></span>
     <h3 class="cartel__title"><?= e($w['title']) ?></h3>
   </a>

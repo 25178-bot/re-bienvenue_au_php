@@ -76,6 +76,10 @@ test('Svg::artwork produit un SVG sans script', function () {
     ok(stripos($s, 'script') === false);
 });
 
+test('Svg::hall en mode calme n\'anime rien', fn() => ok(!str_contains(Svg::hall(true), '@keyframes')));
+test('Svg::hall anime les étoiles par défaut', fn() => ok(str_contains(Svg::hall(), '@keyframes')));
+test('Theme::css déclare chaque salle', fn() => ok(str_contains(Theme::css(), '.door--esprit{--room:#3D2A5C')));
+
 /* ---------- Task 2 : données ---------- */
 test('Seed : au moins 24 œuvres', fn() => ok((int) Database::pdo()->query('SELECT COUNT(*) FROM works')->fetchColumn() >= 24));
 test('Seed : 6 salles', fn() => eq((int) Database::pdo()->query('SELECT COUNT(*) FROM rooms')->fetchColumn(), 6));
@@ -156,6 +160,17 @@ test('SVG d\'œuvre servi', function () {
     eq($s, 200);
     ok(str_starts_with($b, '<svg'));
 });
+
+test('Galerie SVG servie', function () {
+    [$s, $b, $h] = request('GET', '/decor/galerie.svg');
+    eq($s, 200);
+    ok(str_starts_with($b, '<svg') && str_contains($h['Content-Type'], 'svg'));
+});
+test('Galerie SVG calme quand l\'utilisateur refuse les animations', function () {
+    [, $b] = request('GET', '/decor/galerie.svg?calme=1');
+    ok(!str_contains($b, '@keyframes'));
+});
+test('L\'accueil affiche la galerie', fn() => ok(str_contains(request('GET', '/')[1], '/decor/galerie.svg')));
 
 /* ---------- Task 4 : conservateur ---------- */
 test('Login : mauvais mot de passe refusé', function () {

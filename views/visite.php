@@ -22,7 +22,7 @@ $pct = (int) round($step / $total * 100);
   <p class="guide"><span class="guide__who">La guide</span> <?= e($intro) ?></p>
 
   <div class="tour__stop">
-    <img src="/svg/<?= e($stop['slug']) ?>.svg" alt="" width="480" height="360">
+    <div class="frame frame--lit<?= $future ? ' frame--futur' : '' ?>"><img src="/svg/<?= e($stop['slug']) ?>.svg" alt="" width="480" height="360"></div>
     <div>
       <p class="work__year"><?= (int) $stop['year'] ?></p>
       <h2 class="tour__title"><a href="/oeuvre/<?= e($stop['slug']) ?>"><?= e($stop['title']) ?></a></h2>

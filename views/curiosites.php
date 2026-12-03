@@ -5,7 +5,7 @@
   <div class="curios">
     <?php foreach ($works as $i => $w): ?>
       <a class="curio curio--<?= $i % 3 ?>" href="/oeuvre/<?= e($w['slug']) ?>">
-        <img src="/svg/<?= e($w['slug']) ?>.svg" alt="" width="480" height="360" loading="lazy">
+        <span class="frame"><img src="/svg/<?= e($w['slug']) ?>.svg" alt="" width="480" height="360" loading="lazy"></span>
         <span class="curio__year"><?= (int) $w['year'] ?></span>
         <span class="curio__title"><?= e($w['title']) ?></span>
         <span class="curio__sum<?= $w['year'] > 2026 ? ' souvenir' : '' ?>"><?= e($w['summary']) ?></span>

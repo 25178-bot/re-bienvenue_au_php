@@ -47,6 +47,12 @@ return function (Router $r): void {
         ]);
     });
 
+    /* La grande galerie (accueil), calme si l'utilisateur refuse les animations */
+    $r->get('/decor/galerie\.svg', function () {
+        App::$headers = ['Content-Type' => 'image/svg+xml; charset=UTF-8', 'Cache-Control' => 'public, max-age=86400'];
+        return Svg::hall(qs('calme') === '1');
+    });
+
     /* Image générée à la volée en SVG */
     $r->get('/svg/{slug}\.svg', function (array $p) use ($work) {
         $w = $work($p['slug']) ?? throw new NotFound();

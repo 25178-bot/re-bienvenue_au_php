@@ -1,5 +1,6 @@
 <?php /** @var array $room @var array $works @var array $next */ ?>
 <section class="room-head door--<?= e($room['slug']) ?>">
+  <?php if ($works): ?><img class="room-head__art" src="/svg/<?= e($works[0]['slug']) ?>.svg" alt="" width="480" height="360"><?php endif ?>
   <div class="wrap">
     <p class="crumbs"><a href="/salles">Plan du musée</a> / <?= e($room['name']) ?></p>
     <p class="room-head__verb"><?= e($room['verb']) ?></p>

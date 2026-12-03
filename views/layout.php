@@ -19,6 +19,7 @@ $active = fn(string $href) => $path === $href || ($href === '/salles' && str_sta
 <meta name="description" content="Le musée des réussites de l'Humanité, de 2006 à 2046. Un site entièrement écrit en PHP, sans JavaScript.">
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<style><?= Theme::css() ?></style>
 </head>
 <body style="--fade: <?= $fade ?>">
 <a class="skip" href="#contenu">Aller au contenu</a>
