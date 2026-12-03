@@ -27,7 +27,7 @@ $active = fn(string $href) => $path === $href || ($href === '/salles' && str_sta
 <header class="masthead">
   <div class="wrap masthead__row">
     <a class="brand" href="/" aria-label="Musée 2046, accueil">
-      <svg class="brand__mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 36V16a14 14 0 0 1 28 0v20" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 36V18a6 6 0 0 1 12 0v18" fill="none" stroke="var(--sodium)" stroke-width="3"/><path d="M2 37h36" stroke="currentColor" stroke-width="3"/></svg>
+      <svg class="brand__mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 36V16a14 14 0 0 1 28 0v20" fill="none" stroke="currentColor" stroke-width="3"/><path class="brand__lamp" d="M14 36V18a6 6 0 0 1 12 0v18" fill="none" stroke="var(--sodium)" stroke-width="3"/><path d="M2 37h36" stroke="currentColor" stroke-width="3"/></svg>
       <span class="brand__name">Musée 2046</span>
     </a>
 
@@ -41,7 +41,7 @@ $active = fn(string $href) => $path === $href || ($href === '/salles' && str_sta
     <form class="search" action="/recherche" method="get" role="search">
       <label class="sr" for="q-top">Chercher une œuvre</label>
       <input id="q-top" name="q" type="search" placeholder="Chercher une œuvre" value="<?= e(qs('q')) ?>">
-      <button type="submit">Chercher</button>
+      <button type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span class="sr">Chercher</span></button>
     </form>
 
     <a class="memory" href="/souvenirs" title="Les souvenirs du futur s'effacent avec le temps. Répondez au quiz pour les restaurer.">
@@ -49,6 +49,7 @@ $active = fn(string $href) => $path === $href || ($href === '/salles' && str_sta
       <span>Souvenirs <strong><?= $clarity ?> %</strong><span class="sr"> encore nets</span></span>
     </a>
   </div>
+  <span class="timeline" aria-hidden="true" title="2006 → 2046"><span class="timeline__past"></span><span class="timeline__future"></span><span class="timeline__now"></span></span>
 </header>
 
 <?php if ($flash): ?>
