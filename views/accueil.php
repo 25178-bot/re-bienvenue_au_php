@@ -32,7 +32,7 @@ $calme = Prefs::current()['motion'] === 'reduit';
     </figure>
   </div>
   <div class="wrap">
-    <?= view('_frise', ['timeline' => $timeline, 'big' => true]) ?>
+    <?= view('_machine', ['timeline' => $timeline]) ?>
   </div>
 </section>
 

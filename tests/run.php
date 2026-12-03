@@ -354,6 +354,24 @@ test('GET /guide?q=… propose des œuvres avec liens, source locale', function 
 });
 test('GET /guide?q[]=x ne plante pas', fn() => eq(request('GET', '/guide?q[]=x')[0], 200));
 
+/* ---------- Machine à voyager (accueil) ---------- */
+test('Accueil : un bouton par année qui a des œuvres, mode voyage coché par défaut', function () {
+    $b = request('GET', '/')[1];
+    $years = array_map('intval', Database::pdo()->query('SELECT DISTINCT year FROM works ORDER BY year')->fetchAll(PDO::FETCH_COLUMN));
+    foreach ($years as $y) ok(str_contains($b, 'id="an-' . $y . '"'), "année $y absente");
+    ok(!str_contains($b, 'id="an-2007x"'));
+    ok((bool) preg_match('/id="an-auto"[^>]*checked/', $b), 'mode voyage non coché');
+});
+test('Accueil : la capsule 2015 montre ses œuvres avec un lien', function () {
+    $b = request('GET', '/')[1];
+    ok((bool) preg_match('/class="capsule capsule--2015".*?\/oeuvre\/les-ondes-gravitationnelles/s', $b), 'capsule 2015 incomplète');
+});
+test('Accueil : choisir 2015 règle le tunnel sur 2015 (CSS généré)', function () {
+    $b = request('GET', '/')[1];
+    ok(str_contains($b, '.hero:has(#an-2015:checked)') && str_contains($b, '--an: 2015'), 'règle CSS absente');
+});
+test('Accueil : toujours aucun JavaScript', fn() => ok(!preg_match('/<script|javascript:|\son[a-z]+=/i', request('GET', '/')[1])));
+
 /* ---------- exécution ---------- */
 foreach ($GLOBALS['__tests'] as $name => $fn) {
     try { $fn(); $pass++; echo "  \u{2713} $name\n"; }
