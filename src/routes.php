@@ -107,7 +107,7 @@ return function (Router $r): void {
             $expo = Database::one('SELECT * FROM rooms WHERE position = ?', [$month % 6]);
             $works = Database::all("$worksSql WHERE r.id = ? ORDER BY w.year", [$expo['id']]);
         }
-        $end = $night ? '2026-12-04 08:01' : date('Y-m-t 23:59');
+        $end = $night ? date('Y') . '-12-04 08:01' : date('Y-m-t 23:59');
         $left = max(0, strtotime($end) - time());
         return page('ephemere', ['title' => 'Exposition éphémère', 'expo' => $expo, 'works' => $works, 'night' => $night,
             'left' => $left, 'end' => $end]);

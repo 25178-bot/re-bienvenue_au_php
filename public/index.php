@@ -24,7 +24,7 @@ http_response_code($status);
 header("Content-Security-Policy: default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
-header('X-Powered-By: PHP ' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . ' — et rien d\'autre');
+header('X-Powered-By: PHP ' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . ' (and nothing else)');
 foreach ($headers as $k => $v) header("$k: $v");
 
 echo $body;

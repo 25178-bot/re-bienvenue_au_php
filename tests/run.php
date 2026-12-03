@@ -48,6 +48,11 @@ test('Router distingue GET et POST', function () {
     eq($r->dispatch('POST', '/x'), 'post');
 });
 
+test('Router traite HEAD comme GET', function () {
+    $r = new Router();
+    $r->get('/', fn() => 'accueil');
+    eq($r->dispatch('HEAD', '/'), 'accueil');
+});
 test('Csrf refuse un faux jeton', fn() => eq(Csrf::check('faux'), false));
 test('Csrf refuse null', fn() => eq(Csrf::check(null), false));
 test('Csrf accepte son propre jeton', fn() => eq(Csrf::check(Csrf::token()), true));

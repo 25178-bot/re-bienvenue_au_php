@@ -42,7 +42,7 @@
     <p class="feature__year"><?= (int) $featured['year'] ?></p>
     <h3 class="feature__name"><a href="/oeuvre/<?= e($featured['slug']) ?>"><?= e($featured['title']) ?></a></h3>
     <p class="souvenir"><?= e($featured['summary']) ?></p>
-    <p class="muted">Ce souvenir change chaque jour. Il est déjà net à <?= Memory::clarity() ?> % seulement :
+    <p class="muted">Ce souvenir change chaque jour. Il n'est déjà plus net qu'à <?= Memory::clarity() ?> % :
       <a href="/souvenirs">restaurez-le en répondant au quiz</a>.</p>
   </div>
 </section>

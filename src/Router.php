@@ -21,7 +21,9 @@ final class Router
     {
         $path = rawurldecode(parse_url($uri, PHP_URL_PATH) ?: '/');
         if ($path !== '/') $path = rtrim($path, '/');
-        foreach ($this->routes[strtoupper($method)] ?? [] as [$regex, $handler]) {
+        $method = strtoupper($method);
+        if ($method === 'HEAD') $method = 'GET'; // HEAD = GET sans corps (le serveur retire le corps)
+        foreach ($this->routes[$method] ?? [] as [$regex, $handler]) {
             if (preg_match($regex, $path, $m)) {
                 $params = array_filter($m, 'is_string', ARRAY_FILTER_USE_KEY);
                 return (string) $handler($params);

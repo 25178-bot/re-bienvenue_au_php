@@ -30,15 +30,11 @@ $active = fn(string $href) => $path === $href || ($href === '/salles' && str_sta
       <span class="brand__name">Musée 2046</span>
     </a>
 
-    <details class="menu">
+    <?php $links = ''; foreach ($nav as $href => $label) $links .= '<li><a href="' . $href . '"' . $active($href) . '>' . e($label) . '</a></li>'; ?>
+    <nav class="menu menu--wide" aria-label="Navigation principale"><ul><?= $links ?></ul></nav>
+    <details class="menu menu--mobile">
       <summary>Menu</summary>
-      <nav aria-label="Navigation principale">
-        <ul>
-          <?php foreach ($nav as $href => $label): ?>
-            <li><a href="<?= $href ?>"<?= $active($href) ?>><?= e($label) ?></a></li>
-          <?php endforeach ?>
-        </ul>
-      </nav>
+      <nav aria-label="Navigation principale (mobile)"><ul><?= $links ?></ul></nav>
     </details>
 
     <form class="search" action="/recherche" method="get" role="search">
