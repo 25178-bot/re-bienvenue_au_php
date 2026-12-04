@@ -195,11 +195,37 @@ test('Quiz intégré : le panneau de clarté est retiré', function () {
     ok(str_contains($b, 'memo--quiz-only'), 'mise en page du quiz absente');
     ok(!str_contains($b, 'de souvenirs encore nets'), 'ancien panneau de clarté encore affiché');
 });
-test('Quiz intégré : une bonne réponse ne déclenche pas de bandeau', function () {
-    $q = Database::pdo()->query('SELECT id, answer FROM quiz LIMIT 1')->fetch();
-    [$status, $b] = request('POST', '/', ['_csrf' => Csrf::token(), 'action' => 'quiz', 'qid' => $q['id'], 'choix' => $q['answer']]);
-    eq($status, 200);
-    ok(!str_contains($b, 'Bonne réponse ! Vos souvenirs du futur redeviennent nets.'), 'bandeau de réussite encore affiché');
+test('Quiz intégré : une bonne réponse affiche les félicitations et le bilan', function () {
+    $previousScore = $_SESSION['quiz_score'] ?? null;
+    $_SESSION['quiz_score'] = [0, 0];
+    try {
+        $q = Database::pdo()->query('SELECT id, answer FROM quiz LIMIT 1')->fetch();
+        [$status, $b] = request('POST', '/', ['_csrf' => Csrf::token(), 'action' => 'quiz', 'qid' => $q['id'], 'choix' => $q['answer']]);
+        eq($status, 200);
+        ok(str_contains($b, 'Bravo, bonne réponse !'), 'félicitations absentes');
+        ok((bool) preg_match('/Bilan du quiz :<\/strong>\s*1 bonne réponse\s*sur 1 réponse\./', $b), 'bilan du quiz absent');
+        ok(str_contains($b, 'quiz__feedback--correct'), 'félicitations hors du style du quiz');
+    } finally {
+        if ($previousScore === null) unset($_SESSION['quiz_score']);
+        else $_SESSION['quiz_score'] = $previousScore;
+    }
+});
+test('Quiz intégré : une mauvaise réponse affiche la correction et le bilan', function () {
+    $previousScore = $_SESSION['quiz_score'] ?? null;
+    $_SESSION['quiz_score'] = [0, 0];
+    try {
+        $q = Database::pdo()->query('SELECT id, answer, a, b, c FROM quiz LIMIT 1')->fetch();
+        $wrongChoice = current(array_diff(['a', 'b', 'c'], [$q['answer']]));
+        [$status, $b] = request('POST', '/', ['_csrf' => Csrf::token(), 'action' => 'quiz', 'qid' => $q['id'], 'choix' => $wrongChoice]);
+        eq($status, 200);
+        ok(str_contains($b, 'Pas tout à fait.'), 'message de correction absent');
+        ok(str_contains($b, 'La bonne réponse était : « ' . e($q[$q['answer']]) . ' ».'), 'bonne réponse absente');
+        ok((bool) preg_match('/Bilan du quiz :<\/strong>\s*0 bonne réponse\s*sur 1 réponse\./', $b), 'bilan du quiz absent');
+        ok(str_contains($b, 'quiz__feedback--wrong'), 'correction hors du style du quiz');
+    } finally {
+        if ($previousScore === null) unset($_SESSION['quiz_score']);
+        else $_SESSION['quiz_score'] = $previousScore;
+    }
 });
 
 /* ---------- Task 4 : conservateur ---------- */

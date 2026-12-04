@@ -526,6 +526,10 @@ input[type=radio], input[type=checkbox] { width: 1.15em; height: 1.15em; accent-
 .quiz { padding: 1.6rem; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-s); }
 .quiz fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
 .quiz legend { font-family: var(--serif); font-size: 1.4rem; margin-bottom: .8rem; }
+.quiz__feedback, .quiz__summary { margin: 0 0 1rem; padding: .75rem 1rem; background: var(--paper); border-radius: var(--radius-s); }
+.quiz__feedback { border-left: 4px solid var(--ok); }
+.quiz__feedback--wrong { border-left-color: var(--bad); }
+.quiz__summary { border: 1px solid var(--rule); }
 
 /* ------------------------------------------------------------------ Livre d'or */
 .book { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start; }

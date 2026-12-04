@@ -12,7 +12,7 @@ return function (Router $r): void {
     $worksSql = 'SELECT w.*, r.slug AS room_slug, r.name AS room_name FROM works w JOIN rooms r ON r.id = w.room_id';
 
     /* ---------------- Accueil ---------------- */
-    $renderHome = function () use ($rooms, $worksSql) {
+    $renderHome = function (array $quizFeedback = []) use ($rooms, $worksSql) {
         $allWorks = Database::all("$worksSql ORDER BY w.year, w.id");
 
         $guideQ = mb_substr(trim(qs('guide')), 0, 200);
@@ -57,7 +57,13 @@ return function (Router $r): void {
             'quizProgress' => $quizProgress,
             'guestbook' => ['entries' => Database::all('SELECT * FROM guestbook ORDER BY created_at DESC LIMIT 50'),
                 'old' => $guestbookOld, 'errors' => $guestbookErrors],
-            'souvenirs' => ['q' => $quiz[$quizIndex] ?? null, 'num' => $quizIndex + 1, 'total' => count($quiz)],
+            'souvenirs' => [
+                'q' => $quiz[$quizIndex] ?? null,
+                'num' => $quizIndex + 1,
+                'total' => count($quiz),
+                'score' => $_SESSION['quiz_score'] ?? [0, 0],
+                'feedback' => $quizFeedback,
+            ],
         ]);
     };
     $r->get('/', $renderHome);
@@ -98,26 +104,27 @@ return function (Router $r): void {
         flash('Merci ! Votre message est gravé dans le livre d\'or.', 'succes');
     };
 
-    $saveQuiz = function (): void {
+    $saveQuiz = function (): array {
         Csrf::guard();
         $q = Database::one('SELECT * FROM quiz WHERE id = ?', [(int) input('qid')]) ?? throw new NotFound();
         $score = $_SESSION['quiz_score'] ?? [0, 0];
         $score[1]++;
-        if (input('choix') === $q['answer']) {
+        $correct = input('choix') === $q['answer'];
+        if ($correct) {
             $score[0]++;
             Memory::restore();
-        } else {
-            flash('Ce n\'était pas ça. La bonne réponse était : « ' . $q[$q['answer']] . ' ».', 'erreur');
         }
         $_SESSION['quiz_score'] = $score;
         $_SESSION['quiz_i'] = ($_SESSION['quiz_i'] ?? 0) + 1;
+        return ['correct' => $correct, 'answer' => $q[$q['answer']]];
     };
 
     $r->post('/', function () use ($saveGuestbook, $saveQuiz, $renderHome) {
-        if (input('action') === 'quiz') $saveQuiz();
+        $quizFeedback = [];
+        if (input('action') === 'quiz') $quizFeedback = $saveQuiz();
         elseif (input('action') === 'guestbook') $saveGuestbook();
         else throw new NotFound();
-        return $renderHome();
+        return $renderHome($quizFeedback);
     });
 
     /* ---------------- Espace conservateur ---------------- */
