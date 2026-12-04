@@ -88,7 +88,7 @@ test('Seed : années entre 2006 et 2046', fn() => eq((int) Database::pdo()->quer
 test('Seed : au moins 8 questions de quiz', fn() => ok((int) Database::pdo()->query('SELECT COUNT(*) FROM quiz')->fetchColumn() >= 8));
 
 /* ---------- Task 3 : pages publiques ---------- */
-$pages = ['/', '/salles', '/frise', '/visite', '/recherche?q=a', '/ephemere', '/curiosites', '/souvenirs', '/livre-or', '/accessibilite', '/a-propos', '/conservateur'];
+$pages = ['/', '/conservateur'];
 foreach ($pages as $p) {
     test("Page $p répond 200 sans <script>", function () use ($p) {
         [$s, $b] = request('GET', $p);
@@ -97,61 +97,64 @@ foreach ($pages as $p) {
         ok(!preg_match('/\son[a-z]+\s*=/i', $b), 'attribut on* trouvé');
     });
 }
-test('Œuvre existante répond 200', function () {
+$retiredPages = ['/salles', '/frise', '/visite', '/recherche?q=a', '/ephemere', '/curiosites', '/souvenirs',
+    '/livre-or', '/accessibilite', '/a-propos', '/guide'];
+foreach ($retiredPages as $p) {
+    test("Page publique séparée $p indisponible", fn() => eq(request('GET', $p)[0], 404));
+}
+test('Fiche de salle séparée indisponible', function () {
+    $slug = Database::pdo()->query('SELECT slug FROM rooms LIMIT 1')->fetchColumn();
+    eq(request('GET', "/salle/$slug")[0], 404);
+});
+test('Fiche d’œuvre séparée indisponible', function () {
     $slug = Database::pdo()->query('SELECT slug FROM works LIMIT 1')->fetchColumn();
     [$s] = request('GET', "/oeuvre/$slug");
-    eq($s, 200);
+    eq($s, 404);
 });
-test('Œuvre inexistante → 404', fn() => eq(request('GET', '/oeuvre/n-existe-pas')[0], 404));
-test('Slug malformé → 404', fn() => eq(request('GET', '/oeuvre/%3Cscript%3E')[0], 404));
-test('Salle inexistante → 404', fn() => eq(request('GET', '/salle/atlantide')[0], 404));
-test('Visite : étape hors bornes ramenée', function () {
-    [$s, $b] = request('GET', '/visite?etape=9999');
-    eq($s, 200);
-    ok(str_contains($b, 'data-etape="'), 'marqueur étape absent');
-    [$s2, $b2] = request('GET', '/visite?etape=-4');
-    ok(str_contains($b2, 'data-etape="1"'));
+test('Les anciens POST du quiz et du livre d’or sont indisponibles', function () {
+    $token = Csrf::token();
+    eq(request('POST', '/souvenirs', ['_csrf' => $token])[0], 404);
+    eq(request('POST', '/livre-or', ['_csrf' => $token])[0], 404);
 });
-test('Recherche avec caractères spéciaux est échappée', function () {
-    [$s, $b] = request('GET', '/recherche?q=' . urlencode("%'<b>x"));
-    eq($s, 200);
-    ok(!str_contains($b, "<b>x"), 'non échappé');
-});
-test('Recherche trouve CRISPR', function () {
-    [, $b] = request('GET', '/recherche?q=CRISPR');
-    ok(stripos($b, 'CRISPR') !== false);
-});
-test('Livre d\'or : POST sans CSRF → 403', fn() => eq(request('POST', '/livre-or', ['author' => 'a', 'message' => 'b'])[0], 403));
+test('Livre d\'or : POST sans CSRF → 403', fn() => eq(request('POST', '/', ['action' => 'guestbook', 'author' => 'a', 'message' => 'b'])[0], 403));
 test('Livre d\'or : message vide refusé', function () {
     $before = (int) Database::pdo()->query('SELECT COUNT(*) FROM guestbook')->fetchColumn();
-    request('POST', '/livre-or', ['_csrf' => Csrf::token(), 'author' => 'Ada', 'message' => '   ', 'era' => '2026']);
+    $_SESSION['last_post'] = 0;
+    [$status, $b] = request('POST', '/', ['_csrf' => Csrf::token(), 'action' => 'guestbook', 'author' => 'Ada', 'message' => '   ', 'era' => '2026']);
+    eq($status, 200);
     eq((int) Database::pdo()->query('SELECT COUNT(*) FROM guestbook')->fetchColumn(), $before);
+    ok(str_contains($b, 'Écrivez un message avant de signer.'));
 });
 test('Livre d\'or : message > 500 refusé', function () {
     $before = (int) Database::pdo()->query('SELECT COUNT(*) FROM guestbook')->fetchColumn();
-    request('POST', '/livre-or', ['_csrf' => Csrf::token(), 'author' => 'Ada', 'message' => str_repeat('a', 501), 'era' => '2026']);
+    $_SESSION['last_post'] = 0;
+    [$status, $b] = request('POST', '/', ['_csrf' => Csrf::token(), 'action' => 'guestbook', 'author' => 'Ada', 'message' => str_repeat('a', 501), 'era' => '2026']);
+    eq($status, 200);
     eq((int) Database::pdo()->query('SELECT COUNT(*) FROM guestbook')->fetchColumn(), $before);
+    ok(str_contains($b, 'Votre message dépasse 500 caractères'));
 });
 test('Livre d\'or : HTML injecté est échappé', function () {
     $_SESSION['last_post'] = 0;
-    request('POST', '/livre-or', ['_csrf' => Csrf::token(), 'author' => 'Zed', 'message' => '<img src=x>bonjour', 'era' => '2046']);
-    [, $b] = request('GET', '/livre-or');
+    [, $b] = request('POST', '/', ['_csrf' => Csrf::token(), 'action' => 'guestbook', 'author' => 'Zed', 'message' => '<img src=x>bonjour', 'era' => '2046']);
     ok(str_contains($b, '&lt;img src=x&gt;bonjour'), 'message absent ou non échappé');
 });
-test('Accessibilité : POST enregistre la préférence', function () {
-    request('POST', '/accessibilite', ['_csrf' => Csrf::token(), 'theme' => 'contraste', 'taille' => 'grande', 'police' => 'lisible', 'motion' => 'reduit']);
-    $p = Prefs::current();
-    eq($p['theme'], 'contraste');
-    eq($p['taille'], 'grande');
+test('Livre d\'or : envoi depuis l’accueil reste sur la page sans redirection', function () {
+    $_SESSION['last_post'] = 0;
+    [$status, $b] = request('POST', '/', ['_csrf' => Csrf::token(), 'action' => 'guestbook', 'author' => 'Mina', 'message' => 'Je reste sur la page.', 'era' => '2026']);
+    eq($status, 200);
+    ok(str_contains($b, 'Je reste sur la page.'), 'le message envoyé n’apparaît pas');
+    ok(str_contains($b, 'Merci ! Votre message est gravé dans le livre d&#039;or.'), 'la confirmation n’apparaît pas');
+    ok(str_contains($b, 'action="/#livre-or"'), 'le formulaire ne renvoie pas vers l’accueil');
 });
-test('Accessibilité : valeur inconnue ignorée', function () {
-    request('POST', '/accessibilite', ['_csrf' => Csrf::token(), 'theme' => '<evil>', 'taille' => 'xxl']);
-    eq(Prefs::current()['theme'], 'clair');
+test('Accessibilité : page et endpoint séparés indisponibles', function () {
+    eq(request('GET', '/accessibilite')[0], 404);
+    eq(request('POST', '/accessibilite', ['_csrf' => Csrf::token(), 'theme' => 'contraste'])[0], 404);
 });
 test('Quiz : bonne réponse restaure la mémoire', function () {
     $_SESSION['memory_start'] = time() - 5000;
     $q = Database::pdo()->query('SELECT id, answer FROM quiz LIMIT 1')->fetch();
-    request('POST', '/souvenirs', ['_csrf' => Csrf::token(), 'qid' => $q['id'], 'choix' => $q['answer']]);
+    [$status] = request('POST', '/', ['_csrf' => Csrf::token(), 'action' => 'quiz', 'qid' => $q['id'], 'choix' => $q['answer']]);
+    eq($status, 200);
     ok(Memory::level() < 0.01);
 });
 test('SVG d\'œuvre servi', function () {
@@ -186,15 +189,15 @@ test('Une œuvre du futur a un trait de souvenir (pointillés)', function () {
     ok(!str_contains(Svg::artwork('curiosity-se-pose-sur-mars', 'espace', 2012), 'souvenir-du-futur'));
 });
 test('Une œuvre ajoutée sans motif garde une image de salle', fn() => ok(str_starts_with(Svg::artwork('oeuvre-inconnue', 'climat', 2031), '<svg')));
-test('Souvenirs : la question est numérotée', fn() => ok(str_contains(request('GET', '/souvenirs')[1], 'Question ')));
+test('Quiz intégré : la question est numérotée', fn() => ok(str_contains(request('GET', '/')[1], 'Question ')));
 test('Souvenirs : après une bonne réponse, la page explique le 100 %', function () {
     Memory::restore();
-    [, $b] = request('GET', '/souvenirs');
+    [, $b] = request('GET', '/');
     ok(str_contains($b, 'vous venez de les restaurer'));
 });
 test('Souvenirs : la page annonce le rythme d\'oubli', function () {
     $_SESSION['memory_start'] = time() - 600;
-    ok(str_contains(request('GET', '/souvenirs')[1], 'Dans 10 minutes'));
+    ok(str_contains(request('GET', '/')[1], 'Dans 10 minutes'));
 });
 
 /* ---------- Task 4 : conservateur ---------- */
@@ -233,11 +236,10 @@ test('Page admin protégée après déconnexion', function () {
 /* ---------- Relecture finale : entrées hostiles et cas limites ---------- */
 set_error_handler(function (int $no, string $msg) { throw new ErrorException($msg, 0, $no); });
 
-test('?q[]=x ne fait pas planter la page', fn() => eq(request('GET', '/salles?q[]=x')[0], 200));
-test('Filtres en tableau ignorés sans avertissement', fn() => eq(request('GET', '/recherche?salle[]=x&epoque[]=y&type[]=z')[0], 200));
+test('Paramètre guide en tableau ignoré sans avertissement', fn() => eq(request('GET', '/?guide[]=x')[0], 200));
 test('Cookie de préférences en tableau ignoré', function () {
     $_COOKIE['musee_prefs'] = ['a' => 1];
-    try { eq(Prefs::current()['theme'], 'clair'); } finally { unset($_COOKIE['musee_prefs']); }
+    try { eq(Prefs::current()['theme'], 'sombre'); } finally { unset($_COOKIE['musee_prefs']); }
 });
 test('Erreur inattendue → page 500 propre', function () {
     App::router()->get('/__boom', fn() => throw new LogicException('boom'));
@@ -248,13 +250,13 @@ test('Erreur inattendue → page 500 propre', function () {
 test('Livre d\'or : sauts de ligne CRLF comptés comme 1 caractère', function () {
     $_SESSION['last_post'] = 0;
     $before = (int) Database::pdo()->query('SELECT COUNT(*) FROM guestbook')->fetchColumn();
-    request('POST', '/livre-or', ['_csrf' => Csrf::token(), 'author' => 'Léa', 'message' => str_repeat("abcdefghi\r\n", 50), 'era' => '2026']);
+    request('POST', '/', ['_csrf' => Csrf::token(), 'action' => 'guestbook', 'author' => 'Léa', 'message' => str_repeat("abcdefghi\r\n", 50), 'era' => '2026']);
     eq((int) Database::pdo()->query('SELECT COUNT(*) FROM guestbook')->fetchColumn(), $before + 1);
 });
 test('Erreurs du livre d\'or n\'apparaissent pas dans le formulaire conservateur', function () {
     unset($_SESSION['errors_oeuvre'], $_SESSION['old_oeuvre']); // état laissé par « année invalide refusée »
     $_SESSION['last_post'] = 0;
-    request('POST', '/livre-or', ['_csrf' => Csrf::token(), 'author' => '', 'message' => 'x', 'era' => '2026']);
+    request('POST', '/', ['_csrf' => Csrf::token(), 'action' => 'guestbook', 'author' => '', 'message' => 'x', 'era' => '2026']);
     request('POST', '/conservateur', ['_csrf' => Csrf::token(), 'login' => 'conservateur', 'password' => 'Nuit2046!']);
     [, $b] = request('GET', '/conservateur/oeuvre');
     ok(!str_contains($b, 'n\'est pas enregistrée'), 'erreurs partagées entre formulaires');
@@ -265,23 +267,14 @@ test('Modifier une œuvre inexistante → 404', function () {
     [$s] = request('POST', '/conservateur/oeuvre', ['_csrf' => Csrf::token(), 'id' => 99999, 'title' => 'T', 'year' => '2030', 'room_id' => $room, 'inventor' => 'x', 'summary' => 'x', 'story' => 'x', 'kind' => 'invention']);
     eq($s, 404);
 });
-test('Frise : pas de titre de décennie vide (2046 rangé avec 2036)', function () {
-    [, $b] = request('GET', '/frise');
-    ok(!str_contains($b, '<h2 class="decade"></h2>'));
-});
+test('La frise dédiée a été retirée au profit de l’accueil', fn() => eq(request('GET', '/frise')[0], 404));
 test('Expo de la Nuit : active le 3 déc. au soir, finie le 4 déc. à 9 h', function () {
     ok(Night::isOn(strtotime('2026-12-03 22:00')));
     ok(Night::isOn(strtotime('2026-12-04 07:59')));
     ok(!Night::isOn(strtotime('2026-12-04 09:00')));
     ok(!Night::isOn(strtotime('2026-12-03 10:00')));
 });
-test('Visite guidée avec collection vide → page propre', function () {
-    $pdo = Database::pdo();
-    $pdo->exec('PRAGMA foreign_keys = OFF; BEGIN');
-    $pdo->exec('DELETE FROM works');
-    try { [$s, $b] = request('GET', '/visite'); eq($s, 200); ok(str_contains($b, 'aucune œuvre')); }
-    finally { $pdo->exec('ROLLBACK; PRAGMA foreign_keys = ON'); }
-});
+test('Visite guidée dédiée indisponible', fn() => eq(request('GET', '/visite')[0], 404));
 test('Hash factice d\'Auth est un vrai hash (temps constant)', fn() => ok(password_get_info(Auth::DUMMY_HASH)['algoName'] !== 'unknown'));
 
 /* ---------- Guide IA ---------- */
@@ -341,35 +334,48 @@ test('Claude::parse lit le texte, refuse un refus ou un JSON cassé', function (
     eq(Claude::parse('{"stop_reason":"end_turn","content":[]}'), null);
 });
 test('Claude::ask sans clé → null (repli local, aucun réseau)', fn() => eq(Claude::ask('Mars', []), null));
-test('GET /guide affiche le formulaire, sans JavaScript', function () {
-    [$s, $b] = request('GET', '/guide');
+test('Le guide intégré affiche le formulaire, sans JavaScript', function () {
+    [$s, $b] = request('GET', '/');
     eq($s, 200);
-    ok(str_contains($b, 'name="q"') && !str_contains($b, '<script'));
+    ok(str_contains($b, 'name="guide"') && !str_contains($b, '<script'));
 });
-test('GET /guide?q=… propose des œuvres avec liens, source locale', function () {
-    [$s, $b] = request('GET', '/guide?q=' . urlencode('les vaccins'));
+test('Le guide intégré propose des œuvres, source locale', function () {
+    [$s, $b] = request('GET', '/?guide=' . urlencode('les vaccins'));
     eq($s, 200);
-    ok(str_contains($b, '/oeuvre/les-vaccins-a-arn-messager'), 'lien manquant');
+    ok(str_contains($b, '/?an=') && str_contains($b, '#voyage'), 'lien vers l’année de l’œuvre manquant');
     ok(str_contains($b, 'Guide local'), 'source non indiquée');
 });
-test('GET /guide?q[]=x ne plante pas', fn() => eq(request('GET', '/guide?q[]=x')[0], 200));
+test('Une question du guide contenant du HTML reste échappée', function () {
+    [, $b] = request('GET', '/?guide=' . urlencode("%'<b>x"));
+    ok(!str_contains($b, "<b>x"), 'HTML non échappé');
+});
+test('Le paramètre du guide en tableau ne fait pas planter l’accueil', fn() => eq(request('GET', '/?guide[]=x')[0], 200));
 
 /* ---------- Machine à voyager (accueil) ---------- */
-test('Accueil : un bouton par année, musée immobile au départ', function () {
+test('Accueil : le voyage attend le bouton et le cadran contient chaque année', function () {
     $b = request('GET', '/')[1];
     $years = array_map('intval', Database::pdo()->query('SELECT DISTINCT year FROM works ORDER BY year')->fetchAll(PDO::FETCH_COLUMN));
     foreach ($years as $y) ok(str_contains($b, 'id="an-' . $y . '"'), "année $y absente");
     ok(!str_contains($b, 'id="an-2007x"'));
-    ok((bool) preg_match('/id="an-stop"[^>]*checked/', $b), 'le musée doit être immobile au départ');
-    ok(str_contains($b, 'id="an-auto"') && !preg_match('/id="an-auto"[^>]*checked/', $b), 'bouton de voyage absent ou coché');
+    ok(!preg_match('/id="an-auto" checked/', $b), 'le voyage ne doit pas démarrer automatiquement');
+    ok((bool) preg_match('/id="an-' . $years[0] . '" checked/', $b), 'une année doit être sélectionnée au repos');
+    ok(str_contains($b, 'Lancer le voyage'), 'le bouton de lancement est absent');
+    ok(str_contains($b, 'action="/#voyage"') && str_contains($b, 'name="voyage" value="1"')
+        && (bool) preg_match('/name="run" value="[a-f0-9]{16}"/', $b), 'le bouton ne relance pas le voyage');
+    ok(str_contains($b, 'Arrêter le voyage'), 'le bouton d’arrêt est absent');
+    $started = request('GET', '/?voyage=1')[1];
+    ok((bool) preg_match('/id="an-auto" checked/', $started), 'le bouton ne lance pas le voyage');
+    ok(str_contains($started, '<details class="dial__toggle" open>'), 'le bouton ne bascule pas en mode arrêt');
 });
 test('Accueil : la capsule 2015 montre ses œuvres avec un lien', function () {
     $b = request('GET', '/')[1];
-    ok((bool) preg_match('/class="capsule capsule--2015".*?\/oeuvre\/les-ondes-gravitationnelles/s', $b), 'capsule 2015 incomplète');
+    ok(str_contains($b, 'class="capsule capsule--2015"'), 'capsule 2015 absente');
+    ok(str_contains($b, 'href="/?an=2015#voyage"'), 'lien vers l’année 2015 absent');
 });
 test('Accueil : choisir 2015 règle le tunnel sur 2015 (CSS généré)', function () {
     $b = request('GET', '/')[1];
-    ok(str_contains($b, '.hero:has(#an-2015:checked)') && str_contains($b, '--an: 2015'), 'règle CSS absente');
+    ok(str_contains($b, 'body:has(#an-2015:checked)') && str_contains($b, '--an: 2015'), 'règle CSS absente');
+    ok((bool) preg_match('/id="an-2015" checked/', request('GET', '/?an=2015')[1]), 'le lien ne sélectionne pas 2015');
 });
 test('Accueil : le voyage passe par chaque année (keyframes générées)', function () {
     $b = request('GET', '/')[1];
@@ -377,6 +383,61 @@ test('Accueil : le voyage passe par chaque année (keyframes générées)', func
     $years = Database::pdo()->query('SELECT DISTINCT year FROM works')->fetchAll(PDO::FETCH_COLUMN);
     preg_match('/@keyframes tour-t \{(.*?)\n\}/s', $b, $m);
     foreach ($years as $y) ok(str_contains($m[1] ?? '', '--an: ' . $y . ';'), "étape $y absente");
+});
+test('Accueil : le bouton arrête et met en pause le voyage', function () {
+    $b = request('GET', '/')[1];
+    ok(str_contains($b, 'Arrêter le voyage'), 'le bouton d’arrêt est absent');
+    ok(str_contains($b, 'class="dial__toggle-stop">Arrêter le voyage</span>'), 'le texte d’arrêt ne possède pas sa classe dédiée');
+    ok(str_contains($b, 'class="dial__resume">Lancer le voyage</span>'), 'le bouton de reprise est absent');
+    ok(str_contains($b, 'body:has(#an-auto:checked):has(.dial__toggle:not([open]))'), 'l’arrêt ne met pas le voyage en pause');
+    ok(!str_contains($b, 'Continuer le voyage'), 'un contrôle séparé de reprise est présent');
+});
+test('Thème sombre appliqué par défaut au site', function () {
+    $saved = $_COOKIE['musee_prefs'] ?? null;
+    unset($_COOKIE['musee_prefs']);
+    try {
+        foreach (['/', '/conservateur'] as $path) {
+            $b = request('GET', $path)[1];
+            ok(str_contains($b, 'data-theme="sombre"'), "thème clair sur $path");
+        }
+    } finally {
+        if ($saved === null) unset($_COOKIE['musee_prefs']);
+        else $_COOKIE['musee_prefs'] = $saved;
+    }
+});
+test('Accueil : le menu mène aux sections de la page unique', function () {
+    $b = request('GET', '/')[1];
+    $sections = ['salles', 'voyage', 'souvenirs', 'guide', 'livre-or'];
+    foreach ($sections as $section) {
+        ok(str_contains($b, 'href="/#' . $section . '"'), "lien vers $section absent");
+        ok(str_contains($b, 'id="' . $section . '"'), "section $section absente");
+    }
+    $positions = array_map(fn(string $section): int => strpos($b, 'href="/#' . $section . '"'), $sections);
+    $sortedPositions = $positions;
+    sort($sortedPositions);
+    ok($positions === $sortedPositions, 'ordre du menu incorrect');
+    $sectionPositions = array_map(fn(string $section): int => strpos($b, 'id="' . $section . '"'), $sections);
+    $sortedSectionPositions = $sectionPositions;
+    sort($sortedSectionPositions);
+    ok($sectionPositions === $sortedSectionPositions, 'ordre des sections incorrect');
+    foreach (['Accessibilité', 'Recherche', 'role="search"'] as $removed) {
+        ok(!str_contains($b, $removed), "élément supprimé encore affiché : $removed");
+    }
+    foreach (['Visite guidée', 'Éphémère', 'Curiosités'] as $removed) {
+        ok(!str_contains($b, $removed), "rubrique supprimée encore affichée : $removed");
+    }
+});
+test('Accueil : l’avancement du quiz suit les réponses traitées sur 100', function () {
+    $previous = $_SESSION['quiz_i'] ?? null;
+    $_SESSION['quiz_i'] = 3;
+    try {
+        $b = request('GET', '/')[1];
+        ok(str_contains($b, 'Avancement du quiz : 25 %'), 'le pourcentage du quiz est incorrect');
+        ok((bool) preg_match('/class="quiz__num">Question 4 sur 12/', $b), 'la question courante ne correspond pas à l’avancement');
+    } finally {
+        if ($previous === null) unset($_SESSION['quiz_i']);
+        else $_SESSION['quiz_i'] = $previous;
+    }
 });
 test('Accueil : toujours aucun JavaScript', fn() => ok(!preg_match('/<script|javascript:|\son[a-z]+=/i', request('GET', '/')[1])));
 

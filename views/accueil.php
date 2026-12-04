@@ -1,20 +1,20 @@
-<?php /** @var array $rooms @var array $timeline @var ?array $featured @var array $stats */
+<?php /** @var array $timeline @var array $stats */
 $calme = Prefs::current()['motion'] === 'reduit';
 ?>
-<section class="hero">
+<section class="hero" id="accueil">
   <div class="wrap hero__grid">
     <div class="hero__text">
-      <p class="hero__kicker">Revenus de 2046, nous avons ouvert ce musée avant d'oublier.</p>
-      <h1 class="hero__title">Le musée des réussites de l'Humanité</h1>
+      <p class="hero__kicker">MUSÉE 2046 <span aria-hidden="true">/</span> ARCHIVES DU FUTUR</p>
+      <h1 class="hero__title">Quarante ans d’idées qui changent le monde.</h1>
       <p class="hero__span" aria-label="De 2006 à 2046"><span>2006</span><span class="hero__track" aria-hidden="true"><span class="hero__traveler"></span></span><span>2046</span></p>
-      <p class="hero__lede">
-        Quarante ans d'inventions, de découvertes et d'aventures humaines.
-        Les <?= (int) $stats['past'] ?> premières ont vraiment eu lieu. Les <?= (int) $stats['future'] ?> suivantes,
-        nous les avons vues de nos yeux en 2046 — mais ces souvenirs-là s'effacent déjà.
-      </p>
+      <p class="hero__lede">Explorez les découvertes qui ont transformé notre quotidien et les souvenirs d’un futur possible.</p>
+      <div class="hero__stats" aria-label="Les collections du musée">
+        <p><strong><?= (int) $stats['works'] ?></strong><span>réussites</span></p>
+        <p><strong><?= (int) $stats['past'] ?></strong><span>histoires vraies</span></p>
+        <p><strong><?= (int) $stats['future'] ?></strong><span>souvenirs du futur</span></p>
+      </div>
       <p class="hero__actions">
-        <a class="btn btn--light" href="/visite">Commencer la visite guidée</a>
-        <a class="btn btn--ghost" href="/salles">Voir le plan des salles</a>
+        <a class="btn btn--light" href="#salles">Explorer les collections <span aria-hidden="true">↘</span></a>
       </p>
     </div>
     <figure class="hero__hall">
@@ -30,53 +30,5 @@ $calme = Prefs::current()['motion'] === 'reduit';
         <span class="voyage__era"><span class="voyage__past">Histoire vraie</span><span class="voyage__future">Souvenir du futur</span></span>
       </figcaption>
     </figure>
-  </div>
-  <div class="wrap">
-    <?= view('_machine', ['timeline' => $timeline]) ?>
-  </div>
-</section>
-
-<section class="wrap section">
-  <div class="section__head">
-    <h2 class="section__title">Six salles, six façons de changer le monde</h2>
-    <a href="/salles">Voir le plan complet</a>
-  </div>
-  <ul class="doors">
-    <?php foreach ($rooms as $room): ?>
-      <li class="door door--<?= e($room['slug']) ?>">
-        <a href="/salle/<?= e($room['slug']) ?>">
-          <span class="door__verb"><?= e($room['verb']) ?></span>
-          <span class="door__name"><?= e($room['name']) ?></span>
-          <span class="door__count"><?= (int) $room['total'] ?> œuvres</span>
-        </a>
-      </li>
-    <?php endforeach ?>
-  </ul>
-</section>
-
-<?php if ($featured): ?>
-<section class="gallery-band">
-  <div class="wrap feature">
-    <div class="frame frame--lit">
-      <img src="/svg/<?= e($featured['slug']) ?>.svg" alt="" width="480" height="360">
-    </div>
-    <div class="feature__text">
-      <h2 class="feature__kicker">Le souvenir du jour</h2>
-      <p class="feature__year"><?= (int) $featured['year'] ?></p>
-      <h3 class="feature__name"><a href="/oeuvre/<?= e($featured['slug']) ?>"><?= e($featured['title']) ?></a></h3>
-      <p class="souvenir"><?= e($featured['summary']) ?></p>
-      <p class="feature__note">Ce souvenir change chaque jour, et il n'est déjà plus net qu'à <?= Memory::clarity() ?> %.
-        <a href="/souvenirs">Le restaurer avec le quiz</a></p>
-    </div>
-  </div>
-</section>
-<?php endif ?>
-
-<section class="wrap section ways">
-  <h2 class="section__title">Trois manières de visiter</h2>
-  <div class="ways__grid">
-    <a class="way" href="/visite"><strong>La visite guidée</strong><span>De 2006 à 2046, œuvre par œuvre, avec une guide qui retient où vous en êtes.</span></a>
-    <a class="way" href="/ephemere"><strong>L'exposition éphémère</strong><span>Elle change chaque mois. Pendant la Nuit de l'Info, elle ne dure qu'une nuit.</span></a>
-    <a class="way" href="/curiosites"><strong>Le cabinet des curiosités</strong><span>Une chaussure qui recharge le téléphone, un robot coincé sur une comète…</span></a>
   </div>
 </section>

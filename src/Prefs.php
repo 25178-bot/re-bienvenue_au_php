@@ -5,7 +5,7 @@ declare(strict_types=1);
 final class Prefs
 {
     public const OPTIONS = [
-        'theme'  => ['clair' => 'Clair', 'sombre' => 'Sombre', 'contraste' => 'Contraste élevé'],
+        'theme'  => ['sombre' => 'Sombre', 'clair' => 'Clair', 'contraste' => 'Contraste élevé'],
         'taille' => ['normale' => 'Normale', 'grande' => 'Grande', 'tres-grande' => 'Très grande'],
         'police' => ['standard' => 'Standard', 'lisible' => 'Très lisible (espacée)'],
         'motion' => ['normal' => 'Animations', 'reduit' => 'Aucune animation'],

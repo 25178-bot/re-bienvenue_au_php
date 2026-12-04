@@ -6,6 +6,7 @@
    ===================================================================== */
 
 :root {
+  scroll-behavior: smooth;
   --cyan: #1E3F6E;        /* encre cyanotype */
   --cyan-deep: #142B4D;
   --paper: #F1F4F7;       /* papier froid */
@@ -25,8 +26,8 @@
 
   --base: 1.0625rem;
   --measure: 68ch;
-  --radius-s: 3px;
-  --radius-l: 14px;
+  --radius-s: 9px;
+  --radius-l: 20px;
   --fade: 0;
 }
 
@@ -64,6 +65,7 @@ sup { line-height: 0; }
 .wrap { width: min(1180px, 100% - 32px); margin-inline: auto; }
 .narrow { max-width: 760px; }
 .section { padding-block: clamp(2.5rem, 6vw, 4.5rem); }
+.hero, .section[id], .room-head[id] { scroll-margin-top: 1.5rem; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: 16px; top: -100px; background: var(--sodium); color: #16202E; padding: .6em 1em; z-index: 10; }
 .skip:focus { top: 8px; }
@@ -90,8 +92,9 @@ sup { line-height: 0; }
    Le fronton du musée, la nuit : ciel étoilé, un projecteur de plafond
    s'allume au-dessus de chaque salle survolée, et une frise 2006 → 2046
    court sous l'en-tête (passé tracé, futur en pointillés, « vous êtes ici »). */
-.masthead { position: relative; isolation: isolate; color: var(--on-cyan); overflow: hidden;
-  background: radial-gradient(120% 160% at 50% -60%, #2D5A93 0%, var(--cyan) 48%, var(--cyan-deep) 100%); }
+.masthead { position: sticky; top: 0; z-index: 30; isolation: isolate; color: var(--on-cyan); overflow: hidden;
+  background: linear-gradient(115deg, rgb(8 19 36 / .97), rgb(30 63 110 / .94));
+  border-bottom: 1px solid rgb(157 193 238 / .2); box-shadow: 0 12px 36px rgb(3 9 18 / .22); backdrop-filter: blur(18px); }
 .masthead::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; opacity: .55;
   background:
     radial-gradient(1.2px 1.2px at 8% 22%, #fff, transparent 70%),
@@ -115,13 +118,15 @@ sup { line-height: 0; }
 
 .menu { order: 2; }
 .menu--wide { margin-left: 1.2rem; }
+.menu--wide ul { gap: .15rem; padding: .25rem; border: 1px solid rgb(255 255 255 / .12); border-radius: 999px; background: rgb(255 255 255 / .045); }
 .menu--mobile { display: none; }
 .search { order: 3; }
 .memory { order: 4; }
-@media (max-width: 1300px) { .menu--wide { order: 5; flex-basis: 100%; margin-left: 0; } }
+@media (max-width: 1050px) { .menu--wide { order: 5; flex-basis: 100%; margin-left: 0; } }
 .menu ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem .5rem; }
 .menu a { position: relative; display: inline-block; padding: .35rem .55rem; color: var(--on-cyan); text-decoration: none; border-radius: 999px;
   transition: color .35s ease, text-shadow .35s ease; }
+.menu--wide a { padding-inline: .8rem; }
 
 /* Le projecteur : un cône de lumière tombe du plafond sur le mot */
 .menu--wide a::before { content: ""; position: absolute; z-index: -1; left: 50%; bottom: -.15rem; width: 7.5rem; height: 5.5rem; translate: -50% 0;
@@ -276,9 +281,10 @@ sup { line-height: 0; }
 :root[data-theme="contraste"] .warp { display: none; }
 :root[data-theme="contraste"] .hero__hall img { filter: none; }
 
-.btn { display: inline-block; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
-  background: var(--cyan); color: var(--on-cyan); border: 2px solid var(--cyan); padding: .65em 1.2em; border-radius: var(--radius-s); }
-.btn:hover { background: var(--cyan-deep); border-color: var(--cyan-deep); }
+.btn { display: inline-block; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer;
+  background: var(--cyan); color: var(--on-cyan); border: 1px solid var(--cyan); padding: .7em 1.35em; border-radius: 999px;
+  box-shadow: 0 8px 20px rgb(10 25 45 / .12); transition: transform .2s ease, box-shadow .2s ease, background .2s ease; }
+.btn:hover { background: var(--cyan-deep); border-color: var(--cyan-deep); transform: translateY(-2px); box-shadow: 0 12px 26px rgb(10 25 45 / .2); }
 .btn--light { background: var(--sodium); border-color: var(--sodium); color: #16202E; }
 .btn--light:hover { background: #F4B95E; border-color: #F4B95E; }
 .btn--ghost { background: transparent; border-color: rgba(255,255,255,.6); color: var(--on-cyan); }
@@ -373,10 +379,11 @@ sup { line-height: 0; }
 :root[data-theme="contraste"] .door a { background: #000; border: 2px solid #FFF; }
 
 /* ------------------------------------------------------------------ Plan des salles */
-.plan { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 0; border: 2px solid var(--ink); margin-top: 2rem; }
+.plan { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 1rem; margin-top: 2rem; }
 .plan__room { display: flex; flex-direction: column; gap: .25rem; padding: 1.6rem; min-height: 220px; text-decoration: none; color: var(--ink);
-  border: 1px solid var(--rule); background: linear-gradient(var(--room), var(--room)) left top / 8px 100% no-repeat, var(--card); padding-left: 2.2rem; }
-.plan__room:hover { background: linear-gradient(var(--room), var(--room)) left top / 14px 100% no-repeat, var(--card); }
+  border: 0px solid var(--rule); border-radius: var(--radius-l); background: linear-gradient(135deg, color-mix(in srgb, var(--room) 10%, var(--card)), var(--card) 65%);
+  box-shadow: 0 12px 32px rgb(10 25 45 / .06); transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+a.plan__room:hover { transform: translateY(-4px); border-color: var(--room); box-shadow: 0 18px 38px rgb(10 25 45 / .12); }
 .plan__room--hall { --room: var(--sodium); }
 .plan__num { font-size: .85em; color: var(--muted); }
 .plan__verb { font-family: var(--serif); font-size: 2.1rem; line-height: 1; }
@@ -575,8 +582,10 @@ code { font-size: .92em; background: var(--card); border: 1px solid var(--rule);
 
 /* ------------------------------------------------------------------ Mouvements */
 @media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+:root[data-motion="reduit"] { scroll-behavior: auto; }
 :root[data-motion="reduit"] *, :root[data-motion="reduit"] *::before, :root[data-motion="reduit"] *::after { animation: none !important; transition: none !important; }
 
 @media print {
@@ -624,9 +633,9 @@ code { font-size: .92em; background: var(--card); border: 1px solid var(--rule);
    Les années sont des boutons radio : :has() arrête le voyage du tunnel, le fait
    glisser jusqu'à l'année choisie (transition de --t / --an) et ouvre sa capsule. */
 .hero { transition: --t 1.9s cubic-bezier(.65,0,.35,1), --an 1.9s cubic-bezier(.65,0,.35,1); }
-.hero:has(.dial__stop .dial__input:checked) { animation: none; }
-.hero:has(.dial__stop .dial__input:checked) .warp__ring { animation: var(--jump) 1.9s cubic-bezier(.5,0,.85,.4) calc(var(--i) * .12s) 1 both; }
-.hero:has(.dial__stop .dial__input:checked) .warp::before { animation: warp-spin 60s linear infinite, var(--burst) 1.9s ease-out; }
+body:has(.dial__stop .dial__input:checked) .hero { animation: none; }
+body:has(.dial__stop .dial__input:checked) .hero .warp__ring { animation: var(--jump) 1.9s cubic-bezier(.5,0,.85,.4) calc(var(--i) * .12s) 1 both; }
+body:has(.dial__stop .dial__input:checked) .hero .warp::before { animation: warp-spin 60s linear infinite, var(--burst) 1.9s ease-out; }
 @keyframes warp-jump-a { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.02); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); filter: blur(3px); } }
 @keyframes warp-jump-b { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.02); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); filter: blur(3px); } }
 @keyframes warp-jump-c { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.02); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); filter: blur(3px); } }
@@ -643,18 +652,16 @@ code { font-size: .92em; background: var(--card); border: 1px solid var(--rule);
 .dial__input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .dial label { cursor: pointer; }
 
-/* Boutons Lancer / Arrêter le voyage : un seul visible à la fois */
-.dial__auto { flex: none; position: relative; }
-.dial__auto label { display: inline-flex; align-items: center; gap: .6rem; padding: .6rem 1.15rem; border-radius: 999px; font-weight: 600; font-size: .95em;
-  transition: background .3s, border-color .3s, transform .3s, box-shadow .3s; }
-.dial__playbtn { background: var(--sodium); color: #16202E; box-shadow: 0 8px 24px -8px rgb(233 162 59 / .7); }
-.dial__playbtn:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -8px rgb(233 162 59 / .9); }
-.dial__stopbtn { display: none !important; border: 1px solid var(--sodium); color: #FFE3B0; background: rgb(233 162 59 / .12); }
-.dial__stopbtn:hover { background: rgb(233 162 59 / .22); }
-.machine:has(#an-auto:checked) .dial__playbtn { display: none; }
-.machine:has(#an-auto:checked) .dial__stopbtn { display: inline-flex !important; }
-.dial__play { width: 0; height: 0; border-block: 6px solid transparent; border-left: 10px solid currentColor; }
-.dial__square { width: 10px; height: 10px; border-radius: 2px; background: currentColor; animation: dot-ping 1.6s ease-out infinite; }
+/* Le bouton commute entre le lancement et l'arrêt du voyage */
+.dial__auto { display: flex; flex: none; position: relative; }
+.dial__launch, .dial__toggle { display: none; margin: 0; }
+body:not(:has(#an-auto:checked)) .dial__launch,
+body:has(#an-auto:checked) .dial__toggle { display: block; }
+.dial__toggle summary { list-style: none; cursor: pointer; }
+.dial__toggle summary::-webkit-details-marker { display: none; }
+.dial__toggle .dial__toggle-stop { display: none; }
+.dial__toggle[open] .dial__resume { display: none; }
+.dial__toggle[open] .dial__toggle-stop { display: inline; }
 
 /* Le cadran */
 .dial__scroller { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; padding-block: .2rem; }
@@ -689,8 +696,6 @@ code { font-size: .92em; background: var(--card); border: 1px solid var(--rule);
 /* Les capsules s'empilent dans la même case : pendant le voyage, la hauteur ne bouge pas */
 .capsules { position: relative; display: grid; margin-top: 1.6rem; }
 .capsule { display: none; grid-area: 1 / 1; position: relative; overflow: hidden; }
-.machine:has(#an-stop:checked) .capsule--intro { display: block; }
-.capsule__intro { margin: 0; max-width: 62ch; color: rgb(241 244 247 / .85); animation: card-in .8s ease both; }
 .capsule__timer { position: absolute; left: 0; right: 0; top: 0; height: 3px; transform-origin: left; transform: scaleX(0);
   background: linear-gradient(90deg, #9DC1EE, var(--sodium)); }
 .capsule { grid-template-columns: minmax(200px, 15rem) 1fr; gap: clamp(1.2rem, 3vw, 2.5rem); align-items: start;
@@ -731,5 +736,4 @@ code { font-size: .92em; background: var(--card); border: 1px solid var(--rule);
   .capsule { grid-template-columns: 1fr; }
 }
 :root[data-theme="contraste"] .capsule { background: #000; border-color: #FFF; backdrop-filter: none; }
-.capsule.capsule--intro { padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; animation: none; }
 @keyframes warp-tour { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.02); } 4% { opacity: 1; } 32% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } }

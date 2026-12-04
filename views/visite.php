@@ -12,9 +12,9 @@ if ($step === 1) {
 }
 $pct = (int) round($step / $total * 100);
 ?>
-<section class="wrap section tour" data-etape="<?= $step ?>">
+<section class="wrap section tour"<?= !empty($embedded) ? ' id="visite"' : '' ?> data-etape="<?= $step ?>">
   <div class="tour__head">
-    <h1 class="page-title">Visite guidée</h1>
+    <?php if (!empty($embedded)): ?><h2 class="section__title">Visite guidée</h2><?php else: ?><h1 class="page-title">Visite guidée</h1><?php endif ?>
     <p class="tour__progress">Étape <?= $step ?> sur <?= $total ?></p>
     <div class="progress" role="progressbar" aria-valuemin="1" aria-valuemax="<?= $total ?>" aria-valuenow="<?= $step ?>" aria-label="Progression de la visite"><span style="width: <?= $pct ?>%"></span></div>
   </div>
@@ -32,15 +32,15 @@ $pct = (int) round($step / $total * 100);
   </div>
 
   <nav class="tour__nav" aria-label="Étapes de la visite">
-    <?php if ($step > 1): ?><a class="btn btn--ghost-dark" href="<?= url('/visite', ['etape' => $step - 1]) ?>">Étape précédente</a><?php endif ?>
+    <?php if ($step > 1): ?><a class="btn btn--ghost-dark" href="<?= url(!empty($embedded) ? '/' : '/visite', ['etape' => $step - 1]) ?><?= !empty($embedded) ? '#visite' : '' ?>">Étape précédente</a><?php endif ?>
     <?php if ($step < $total): ?>
-      <a class="btn" href="<?= url('/visite', ['etape' => $step + 1]) ?>">Étape suivante</a>
+      <a class="btn" href="<?= url(!empty($embedded) ? '/' : '/visite', ['etape' => $step + 1]) ?><?= !empty($embedded) ? '#visite' : '' ?>">Étape suivante</a>
     <?php else: ?>
-      <a class="btn" href="/livre-or">Fin de la visite : signer le livre d'or</a>
+      <a class="btn" href="<?= !empty($embedded) ? '/#livre-or' : '/livre-or' ?>">Fin de la visite : signer le livre d'or</a>
     <?php endif ?>
   </nav>
 
   <?php if ($max > $step): ?>
-    <p class="muted">Vous étiez allé·e jusqu'à l'étape <?= $max ?>. <a href="<?= url('/visite', ['etape' => $max]) ?>">Y retourner</a></p>
+    <p class="muted">Vous étiez allé·e jusqu'à l'étape <?= $max ?>. <a href="<?= url(!empty($embedded) ? '/' : '/visite', ['etape' => $max]) ?><?= !empty($embedded) ? '#visite' : '' ?>">Y retourner</a></p>
   <?php endif ?>
 </section>

@@ -1,19 +1,19 @@
 <?php /** @var string $q @var array $picks @var string $answer @var string $source @var bool $iaOn */
 $examples = ['Les progrès de la santé', 'Tout sur Mars', 'L\'énergie de demain', 'Que s\'est-il passé en 2015 ?', 'Des objets insolites'];
 ?>
-<section class="wrap section">
-  <h1 class="page-title">Demander au guide</h1>
+<section class="wrap section"<?= !empty($embedded) ? ' id="guide"' : '' ?>>
+  <?php if (!empty($embedded)): ?><h2 class="section__title">Guide</h2><?php else: ?><h1 class="page-title">Demander au guide</h1><?php endif ?>
   <p class="lede">Dites ce qui vous intéresse, avec vos mots. Le guide choisit les œuvres et vous propose un parcours dans l'ordre des années.</p>
 
-  <form class="ask" action="/guide" method="get">
+  <form class="ask" action="/#guide" method="get">
     <label for="guide-q">Votre question</label>
     <div class="ask__row">
-      <input id="guide-q" name="q" type="search" value="<?= e($q) ?>" maxlength="200" placeholder="Par exemple : je voudrais voir des inventions pour la santé" required>
+      <input id="guide-q" name="guide" type="search" value="<?= e($q) ?>" maxlength="200" placeholder="Par exemple : je voudrais voir des inventions pour la santé" required>
       <button class="btn" type="submit">Demander</button>
     </div>
     <p class="ask__try">Essayez :
       <?php foreach ($examples as $ex): ?>
-        <a href="/guide?q=<?= e(urlencode($ex)) ?>"><?= e($ex) ?></a>
+        <a href="/?guide=<?= e(urlencode($ex)) ?>#guide"><?= e($ex) ?></a>
       <?php endforeach ?>
     </p>
   </form>
@@ -29,12 +29,12 @@ $examples = ['Les progrès de la santé', 'Tout sur Mars', 'L\'énergie de demai
       <ol class="guide-route">
         <?php foreach ($picks as $p): $w = $p['work']; $future = (int) $w['year'] > 2026; ?>
           <li class="guide-step<?= $future ? ' guide-step--futur' : '' ?>">
-            <a class="guide-step__img frame<?= $future ? ' frame--futur' : '' ?>" href="/oeuvre/<?= e($w['slug']) ?>" tabindex="-1" aria-hidden="true">
+            <a class="guide-step__img frame<?= $future ? ' frame--futur' : '' ?>" href="/?an=<?= (int) $w['year'] ?>#voyage" tabindex="-1" aria-hidden="true">
               <img src="/svg/<?= e($w['slug']) ?>.svg" alt="" width="480" height="360" loading="lazy">
             </a>
             <div>
               <p class="guide-step__year"><strong><?= (int) $w['year'] ?></strong>, en <?= e($w['room_name']) ?></p>
-              <h3 class="guide-step__title"><a href="/oeuvre/<?= e($w['slug']) ?>"><?= e($w['title']) ?></a></h3>
+              <h3 class="guide-step__title"><a href="/?an=<?= (int) $w['year'] ?>#voyage"><?= e($w['title']) ?></a></h3>
               <p class="<?= $future ? 'souvenir' : '' ?>"><?= e($w['summary']) ?></p>
               <p class="guide-step__why"><?= e($p['why']) ?>.</p>
             </div>

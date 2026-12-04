@@ -1,11 +1,12 @@
 <?php /** @var array $entries @var array $old @var array $errors */ ?>
-<section class="wrap section book">
+<section class="wrap section book"<?= !empty($embedded) ? ' id="livre-or"' : '' ?>>
   <div>
-    <h1 class="page-title">Livre d'or</h1>
+    <?php if (!empty($embedded)): ?><h2 class="section__title">Livre d'or</h2><?php else: ?><h1 class="page-title">Livre d'or</h1><?php endif ?>
     <p class="lede">Laissez une trace de votre passage. Les visiteurs de 2046 la liront peut-être.</p>
 
-    <form class="form" id="signer" method="post" action="/livre-or" novalidate>
+    <form class="form" id="signer" method="post" action="/#livre-or" novalidate>
       <?= csrf_field() ?>
+      <input type="hidden" name="action" value="guestbook">
       <div class="field">
         <label for="author">Votre nom ou pseudonyme</label>
         <input id="author" name="author" maxlength="60" required value="<?= e($old['author'] ?? '') ?>"<?= isset($errors['author']) ? ' aria-invalid="true" aria-describedby="err-author"' : '' ?>>

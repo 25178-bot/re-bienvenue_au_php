@@ -1,7 +1,8 @@
 <?php
 /**
  * Musée 2046 — contrôleur frontal unique.
- * Lancement local :  php -S localhost:8000 -t public public/index.php
+ * Lancez depuis la racine : php -S localhost:8046 index.php
+ * Alternative publique : php -S localhost:8046 -t public public/index.php
  */
 declare(strict_types=1);
 

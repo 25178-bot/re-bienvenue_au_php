@@ -24,4 +24,4 @@ if (-not $SansTests) {
 }
 
 Write-Host "`n== Musée 2046 ouvert sur http://localhost:$Port  (Ctrl+C pour fermer) ==" -ForegroundColor Green
-php -S "localhost:$Port" -t public public/index.php
+php -S "localhost:$Port" index.php

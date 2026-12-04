@@ -1,6 +1,6 @@
 <?php /** @var array $works @var array $popular */ ?>
-<section class="wrap section">
-  <h1 class="page-title">Cabinet des curiosités</h1>
+<section class="wrap section"<?= !empty($embedded) ? ' id="curiosites"' : '' ?>>
+  <?php if (!empty($embedded)): ?><h2 class="section__title">Curiosités</h2><?php else: ?><h1 class="page-title">Cabinet des curiosités</h1><?php endif ?>
   <p class="lede">Les réussites qu'on n'attendait pas : une comète, une chaussure, un hélicoptère de poche, des cachalots qui se donnent des noms.</p>
   <div class="curios">
     <?php foreach ($works as $i => $w): ?>
@@ -14,11 +14,11 @@
   </div>
 </section>
 
-<section class="wrap section">
+<?php if (empty($embedded)): ?><section class="wrap section">
   <h2 class="section__title">Les plus regardées par les visiteurs</h2>
   <ol class="ranking">
     <?php foreach ($popular as $w): ?>
       <li><a href="/oeuvre/<?= e($w['slug']) ?>"><?= e($w['title']) ?></a> <span class="muted"><?= (int) $w['views'] ?> visites</span></li>
     <?php endforeach ?>
   </ol>
-</section>
+</section><?php endif ?>

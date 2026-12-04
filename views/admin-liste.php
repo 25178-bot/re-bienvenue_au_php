@@ -16,7 +16,7 @@
         <?php foreach ($works as $w): ?>
           <tr>
             <td><?= (int) $w['year'] ?></td>
-            <td><a href="/oeuvre/<?= e($w['slug']) ?>"><?= e($w['title']) ?></a></td>
+            <td><a href="/?an=<?= (int) $w['year'] ?>#voyage"><?= e($w['title']) ?></a></td>
             <td><?= e($w['room_name']) ?></td>
             <td><?= (int) $w['views'] ?></td>
             <td class="actions">

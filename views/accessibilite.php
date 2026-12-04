@@ -1,12 +1,12 @@
 <?php /** @var array $prefs */
 $legends = ['theme' => 'Couleurs', 'taille' => 'Taille du texte', 'police' => 'Police', 'motion' => 'Mouvements'];
 ?>
-<section class="wrap section narrow">
-  <h1 class="page-title">Un musée ouvert à toutes et tous</h1>
+<section class="wrap section narrow"<?= !empty($embedded) ? ' id="accessibilite"' : '' ?>>
+  <?php if (!empty($embedded)): ?><h2 class="section__title">Accessibilité</h2><?php else: ?><h1 class="page-title">Un musée ouvert à toutes et tous</h1><?php endif ?>
   <p class="lede">Réglez le musée selon vos besoins. Vos choix sont gardés dans un cookie et s'appliquent à toutes les salles,
     sans aucun script : c'est le serveur PHP qui adapte chaque page.</p>
 
-  <form class="form prefs" method="post" action="/accessibilite">
+  <form class="form prefs" method="post" action="<?= !empty($embedded) ? '/accessibilite?retour=accueil' : '/accessibilite' ?>">
     <?= csrf_field() ?>
     <?php foreach (Prefs::OPTIONS as $key => $opts): ?>
       <fieldset class="field">

@@ -1,8 +1,8 @@
 <?php /** @var string $q @var string $salle @var string $epoque @var string $type @var array $rooms @var array $results @var bool $searched */ ?>
-<section class="wrap section">
-  <h1 class="page-title">Chercher dans les collections</h1>
+<section class="wrap section"<?= !empty($embedded) ? ' id="recherche"' : '' ?>>
+  <?php if (!empty($embedded)): ?><h2 class="section__title">Recherche</h2><?php else: ?><h1 class="page-title">Chercher dans les collections</h1><?php endif ?>
 
-  <form class="filters" action="/recherche" method="get">
+  <form class="filters" action="<?= !empty($embedded) ? '/#recherche' : '/recherche' ?>" method="get">
     <div class="field field--wide">
       <label for="q">Mot-clé</label>
       <input id="q" name="q" type="search" value="<?= e($q) ?>" placeholder="Mars, ADN, Einstein…" maxlength="80">

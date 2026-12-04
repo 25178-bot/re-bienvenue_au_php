@@ -8,8 +8,8 @@ if ($restored > 0 && $elapsed < 90) {
     $state = 'Votre dernière restauration date de ' . $min . ' minute' . ($min > 1 ? 's' : '') . '. Depuis, les textes sur 2027 – 2046 pâlissent dans tout le musée.';
 }
 ?>
-<section class="wrap section">
-  <h1 class="page-title">Restaurer mes souvenirs</h1>
+<section class="wrap section"<?= !empty($embedded) ? ' id="souvenirs"' : '' ?>>
+  <?php if (!empty($embedded)): ?><h2 class="section__title">Souvenirs et quiz</h2><?php else: ?><h1 class="page-title">Restaurer mes souvenirs</h1><?php endif ?>
   <p class="lede">Depuis notre retour de 2046, nos souvenirs du futur s'effacent un peu plus chaque minute.
     Une bonne réponse au quiz les rend de nouveau nets : la jauge revient à 100 %, puis redescend.</p>
 
@@ -30,8 +30,9 @@ if ($restored > 0 && $elapsed < 90) {
     </div>
 
     <?php if ($q): ?>
-      <form class="quiz" method="post" action="/souvenirs">
+      <form class="quiz" method="post" action="/#souvenirs">
         <?= csrf_field() ?>
+        <input type="hidden" name="action" value="quiz">
         <input type="hidden" name="qid" value="<?= (int) $q['id'] ?>">
         <p class="quiz__num">Question <?= $num ?> sur <?= $total ?></p>
         <fieldset>
@@ -42,7 +43,7 @@ if ($restored > 0 && $elapsed < 90) {
         </fieldset>
         <button class="btn" type="submit">Valider ma réponse</button>
         <?php if ($q['work_slug']): ?>
-          <p class="muted quiz__hint">Un indice ? Revoyez l'œuvre <a href="/oeuvre/<?= e($q['work_slug']) ?>">« <?= e($q['work_title']) ?> »</a>.</p>
+          <p class="muted quiz__hint">Un indice ? Retrouvez l'œuvre dans le voyage : <a href="/?an=<?= (int) $q['work_year'] ?>#voyage">« <?= e($q['work_title']) ?> »</a>.</p>
         <?php endif ?>
       </form>
     <?php endif ?>

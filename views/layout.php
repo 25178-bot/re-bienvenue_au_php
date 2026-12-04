@@ -2,14 +2,14 @@
 /** @var string $content @var string $title */
 $prefs = Prefs::current();
 $fade = Memory::level();
-$clarity = Memory::clarity();
+$quizProgress = max(0, min(100, (int) ($quizProgress ?? 0)));
 $flash = flash();
-$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$styleVersion = filemtime(dirname(__DIR__) . '/public/assets/style.css');
+$modernVersion = filemtime(dirname(__DIR__) . '/public/assets/modern.css');
 $nav = [
-    '/salles' => 'Salles', '/frise' => 'Frise', '/visite' => 'Visite guidée',
-    '/ephemere' => 'Éphémère', '/curiosites' => 'Curiosités', '/guide' => 'Guide', '/livre-or' => 'Livre d\'or',
+    '/#salles' => 'Salles', '/#voyage' => 'Voyage dans le temps', '/#souvenirs' => 'Quiz',
+    '/#guide' => 'Guide', '/#livre-or' => 'Livre d\'or',
 ];
-$active = fn(string $href) => $path === $href || ($href === '/salles' && str_starts_with($path, '/salle')) ? ' aria-current="page"' : '';
 ?><!DOCTYPE html>
 <html lang="fr" data-theme="<?= e($prefs['theme']) ?>" data-taille="<?= e($prefs['taille']) ?>" data-police="<?= e($prefs['police']) ?>" data-motion="<?= e($prefs['motion']) ?>">
 <head>
@@ -17,7 +17,8 @@ $active = fn(string $href) => $path === $href || ($href === '/salles' && str_sta
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title ?? APP_NAME) ?> — <?= APP_NAME ?></title>
 <meta name="description" content="Le musée des réussites de l'Humanité, de 2006 à 2046. Un site entièrement écrit en PHP, sans JavaScript.">
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/style.css?v=<?= $styleVersion ?>">
+<link rel="stylesheet" href="/assets/modern.css?v=<?= $modernVersion ?>">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <style><?= Theme::css() ?></style>
 </head>
@@ -31,22 +32,16 @@ $active = fn(string $href) => $path === $href || ($href === '/salles' && str_sta
       <span class="brand__name">Musée 2046</span>
     </a>
 
-    <?php $links = ''; foreach ($nav as $href => $label) $links .= '<li><a href="' . $href . '"' . $active($href) . '>' . e($label) . '</a></li>'; ?>
+    <?php $links = ''; foreach ($nav as $href => $label) $links .= '<li><a href="' . $href . '">' . e($label) . '</a></li>'; ?>
     <nav class="menu menu--wide" aria-label="Navigation principale"><ul><?= $links ?></ul></nav>
     <details class="menu menu--mobile">
       <summary>Menu</summary>
       <nav aria-label="Navigation principale (mobile)"><ul><?= $links ?></ul></nav>
     </details>
 
-    <form class="search" action="/recherche" method="get" role="search">
-      <label class="sr" for="q-top">Chercher une œuvre</label>
-      <input id="q-top" name="q" type="search" placeholder="Chercher une œuvre" value="<?= e(qs('q')) ?>">
-      <button type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span class="sr">Chercher</span></button>
-    </form>
-
-    <a class="memory" href="/souvenirs" title="Les souvenirs du futur s'effacent avec le temps. Répondez au quiz pour les restaurer.">
-      <span class="memory__bar" aria-hidden="true"><span style="width: <?= $clarity ?>%"></span></span>
-      <span>Souvenirs <strong><?= $clarity ?> %</strong><span class="sr"> encore nets</span></span>
+    <a class="memory" href="/#souvenirs" title="Avancement du quiz : <?= $quizProgress ?> % des questions traitées.">
+      <span class="memory__bar" aria-hidden="true"><span style="width: <?= $quizProgress ?>%"></span></span>
+      <span>Quiz <strong><?= $quizProgress ?> %</strong><span class="sr"> de progression</span></span>
     </a>
   </div>
   <span class="timeline" aria-hidden="true" title="2006 → 2046"><span class="timeline__past"></span><span class="timeline__future"></span><span class="timeline__now"></span></span>
@@ -67,9 +62,7 @@ $active = fn(string $href) => $path === $href || ($href === '/salles' && str_sta
       <p>Un musée ouvert à toutes et tous, imaginé pour la 20<sup>e</sup> Nuit de l'Info.</p>
     </div>
     <ul class="foot__links">
-      <li><a href="/a-propos">À propos et coulisses</a></li>
-      <li><a href="/accessibilite">Réglages d'accessibilité</a></li>
-      <li><a href="/souvenirs">Restaurer mes souvenirs</a></li>
+      <li><a href="/#souvenirs">Restaurer mes souvenirs</a></li>
       <li><a href="/conservateur">Espace conservateur</a></li>
     </ul>
     <p class="foot__proof">
