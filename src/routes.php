@@ -106,7 +106,6 @@ return function (Router $r): void {
         }
         Database::run('INSERT INTO guestbook(author, message, era) VALUES (?, ?, ?)', [$author, $message, $era]);
         $_SESSION['last_post'] = time();
-        flash('Merci ! Votre message est gravé dans le livre d\'or.', 'succes');
     };
 
     $saveQuiz = function (): array {

@@ -1,8 +1,6 @@
-<?php /** @var array $timeline @var array $stats */
-$calme = Prefs::current()['motion'] === 'reduit';
-?>
+<?php /** @var array $timeline @var array $stats */ ?>
 <section class="hero" id="accueil">
-  <div class="wrap hero__grid">
+  <div class="wrap hero__content">
     <div class="hero__text">
       <p class="hero__kicker">MUSÉE 2046 <span aria-hidden="true">/</span> ARCHIVES DU FUTUR</p>
       <h1 class="hero__title">Quarante ans d’idées qui changent le monde.</h1>
@@ -17,18 +15,9 @@ $calme = Prefs::current()['motion'] === 'reduit';
         <a class="btn btn--light" href="#salles">Explorer les collections <span aria-hidden="true">↘</span></a>
       </p>
     </div>
-    <figure class="hero__hall">
-      <img src="<?= url('/decor/galerie.svg', ['calme' => $calme ? '1' : null]) ?>" width="800" height="640"
-           alt="La grande galerie du musée, la nuit : des arches s'enfoncent vers une porte lumineuse où se lève la lune.">
-      <span class="warp" aria-hidden="true">
-        <?php foreach ([2006, 2014, 2022, 2030, 2038, 2046] as $i => $y): ?>
-          <span class="warp__ring<?= $y > 2026 ? ' warp__ring--futur' : '' ?>" style="--i: <?= $i ?>" data-year="<?= $y ?>"></span>
-        <?php endforeach ?>
-      </span>
-      <figcaption class="voyage" aria-hidden="true">
-        <span class="voyage__year"></span>
-        <span class="voyage__era"><span class="voyage__past">Histoire vraie</span><span class="voyage__future">Souvenir du futur</span></span>
-      </figcaption>
-    </figure>
+  </div>
+  <div class="voyage" aria-hidden="true">
+    <span class="voyage__year"></span>
+    <span class="voyage__era"><span class="voyage__past">Histoire vraie</span><span class="voyage__future">Souvenir du futur</span></span>
   </div>
 </section>

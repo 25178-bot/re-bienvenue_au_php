@@ -22,7 +22,7 @@ $nav = [
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <style><?= Theme::css() ?></style>
 </head>
-<body style="--fade: <?= $fade ?>">
+<body style="--fade: <?= $fade ?>; --gallery-background: url(&quot;<?= e(url('/decor/galerie.svg', ['v' => filemtime(dirname(__DIR__) . '/src/Svg.php'), 'calme' => $prefs['motion'] === 'reduit' ? '1' : null])) ?>&quot;)">
 <a class="skip" href="#contenu">Aller au contenu</a>
 
 <header class="masthead">

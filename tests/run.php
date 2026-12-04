@@ -143,7 +143,7 @@ test('Livre d\'or : envoi depuis l’accueil reste sur la page sans redirection'
     [$status, $b] = request('POST', '/', ['_csrf' => Csrf::token(), 'action' => 'guestbook', 'author' => 'Mina', 'message' => 'Je reste sur la page.', 'era' => '2026']);
     eq($status, 200);
     ok(str_contains($b, 'Je reste sur la page.'), 'le message envoyé n’apparaît pas');
-    ok(str_contains($b, 'Merci ! Votre message est gravé dans le livre d&#039;or.'), 'la confirmation n’apparaît pas');
+    ok(!str_contains($b, 'Merci ! Votre message'));
     ok(str_contains($b, 'action="/#livre-or"'), 'le formulaire ne renvoie pas vers l’accueil');
 });
 test('Accessibilité : page et endpoint séparés indisponibles', function () {

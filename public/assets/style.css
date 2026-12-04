@@ -247,26 +247,6 @@ sup { line-height: 0; }
 .hero__lede { max-width: 60ch; font-size: 1.12em; opacity: .9; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.5rem; }
 
-/* Le tunnel du temps : des arches-années naissent au fond de la galerie et nous traversent */
-.warp { position: absolute; inset: 0; border-radius: 999px 999px 6px 6px; overflow: hidden; pointer-events: none; }
-.warp::before { content: ""; position: absolute; inset: -40%; opacity: calc(.35 + var(--t) * .4);
-  background: repeating-conic-gradient(from 0deg at 50% 52%, transparent 0 6deg, rgb(255 227 176 / .16) 6deg 6.5deg, transparent 6.5deg 13deg);
-  -webkit-mask: radial-gradient(circle at 50% 52%, transparent 6%, #000 45%); mask: radial-gradient(circle at 50% 52%, transparent 6%, #000 45%);
-  animation: warp-spin 60s linear infinite; }
-.warp__ring { position: absolute; left: 50%; top: 53%; width: 62%; height: 80%; opacity: 0;
-  border: 2px solid rgb(220 232 247 / .7); border-bottom: 0; border-radius: 50% 50% 0 0 / 38% 38% 0 0;
-  box-shadow: 0 0 18px rgb(157 193 238 / .35), inset 0 0 18px rgb(157 193 238 / .2);
-  transform: translate(-50%, -50%) scale(.03);
-  }
-.warp__ring--futur { border: 2px dashed rgb(233 162 59 / .9); border-bottom: 0; box-shadow: 0 0 20px rgb(233 162 59 / .45), inset 0 0 20px rgb(233 162 59 / .25); }
-@keyframes warp-fly {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(.03); }
-  18% { opacity: 1; }
-  80% { opacity: .9; }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.9); }
-}
-@keyframes warp-spin { to { rotate: 1turn; } }
-
 /* La plaque du voyage, au pied de l'arche */
 .voyage { position: absolute; left: 50%; bottom: 1.4rem; translate: -50% 0; display: grid; justify-items: center; gap: .1rem;
   padding: .45rem 1.1rem .5rem; border-radius: 999px; background: rgb(6 13 26 / .72); backdrop-filter: blur(6px);
@@ -278,7 +258,6 @@ sup { line-height: 0; }
 .voyage__past { opacity: calc((.51 - var(--t)) * 100); }
 .voyage__future { opacity: calc((var(--t) - .51) * 100); color: #FFD08A; }
 
-:root[data-theme="contraste"] .warp { display: none; }
 :root[data-theme="contraste"] .hero__hall img { filter: none; }
 
 .btn { display: inline-block; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer;
@@ -639,14 +618,6 @@ code { font-size: .92em; background: var(--card); border: 1px solid var(--rule);
    glisser jusqu'à l'année choisie (transition de --t / --an) et ouvre sa capsule. */
 .hero { transition: --t 1.9s cubic-bezier(.65,0,.35,1), --an 1.9s cubic-bezier(.65,0,.35,1); }
 body:has(.dial__stop .dial__input:checked) .hero { animation: none; }
-body:has(.dial__stop .dial__input:checked) .hero .warp__ring { animation: var(--jump) 1.9s cubic-bezier(.5,0,.85,.4) calc(var(--i) * .12s) 1 both; }
-body:has(.dial__stop .dial__input:checked) .hero .warp::before { animation: warp-spin 60s linear infinite, var(--burst) 1.9s ease-out; }
-@keyframes warp-jump-a { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.02); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); filter: blur(3px); } }
-@keyframes warp-jump-b { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.02); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); filter: blur(3px); } }
-@keyframes warp-jump-c { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.02); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); filter: blur(3px); } }
-@keyframes warp-burst-a { 0% { opacity: 1; scale: 1; } 35% { opacity: 1; scale: 1.5; } 100% { scale: 1; } }
-@keyframes warp-burst-b { 0% { opacity: 1; scale: 1; } 35% { opacity: 1; scale: 1.5; } 100% { scale: 1; } }
-@keyframes warp-burst-c { 0% { opacity: 1; scale: 1; } 35% { opacity: 1; scale: 1.5; } 100% { scale: 1; } }
 
 .machine { margin-top: clamp(2.5rem, 6vw, 4rem); padding-top: clamp(1.8rem, 4vw, 2.6rem); border-top: 1px solid rgb(157 193 238 / .2); }
 .machine__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem 2rem; margin-bottom: 1.4rem; }
@@ -741,4 +712,3 @@ body:has(#an-auto:checked) .dial__toggle { display: block; }
   .capsule { grid-template-columns: 1fr; }
 }
 :root[data-theme="contraste"] .capsule { background: #000; border-color: #FFF; backdrop-filter: none; }
-@keyframes warp-tour { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.02); } 4% { opacity: 1; } 32% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } }

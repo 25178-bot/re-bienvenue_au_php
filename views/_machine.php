@@ -20,8 +20,8 @@ $S = 2.0; $G = 0.45; $n = count($years); $T = $n * $S;
 $pct = fn(float $sec): string => rtrim(rtrim(number_format($sec / $T * 100, 3, '.', ''), '0'), '.') ?: '0';
 ?>
 <style>
-<?php foreach ($years as $i => $y): $jump = ['a', 'b', 'c'][$i % 3]; ?>
-body:has(#an-<?= $y ?>:checked) { --t: <?= $pos($y) ?>; --an: <?= $y ?>; --jump: warp-jump-<?= $jump ?>; --burst: warp-burst-<?= $jump ?>; }
+<?php foreach ($years as $y): ?>
+body:has(#an-<?= $y ?>:checked) { --t: <?= $pos($y) ?>; --an: <?= $y ?>; }
 .machine:has(#an-<?= $y ?>:checked) .capsule--<?= $y ?> { display: grid; }
 <?php endforeach ?>
 body:has(#an-auto:checked) { animation: tour-t <?= $T ?>s linear infinite; }
@@ -30,7 +30,6 @@ body:has(#an-auto:checked) { animation: tour-t <?= $T ?>s linear infinite; }
 .machine:has(#an-auto:checked) .capsule__work { animation: tour-pop <?= $T ?>s linear calc(var(--n) * <?= $S ?>s + var(--k, 0) * .18s) infinite both; }
 .machine:has(#an-auto:checked) .dial__stop label { animation: tour-dot <?= $T ?>s linear calc(var(--n) * <?= $S ?>s) infinite both; }
 .machine:has(#an-auto:checked) .capsule__timer { animation: tour-timer <?= $T ?>s linear calc(var(--n) * <?= $S ?>s) infinite both; }
-body:has(#an-auto:checked) .hero .warp__ring { animation: warp-tour <?= $S ?>s cubic-bezier(.5,0,.85,.4) calc(var(--i) * .12s) infinite both; }
 body:has(#an-auto:checked):has(.dial__toggle:not([open])) { animation-play-state: paused; }
 body:has(#an-auto:checked):has(.dial__toggle:not([open])) .hero *,
 body:has(#an-auto:checked):has(.dial__toggle:not([open])) .machine * { animation-play-state: paused; }

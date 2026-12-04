@@ -134,74 +134,110 @@ final class Svg
         return $out . '</svg>';
     }
 
-    /**
-     * La grande galerie, de nuit : des arches qui s'enfoncent vers une porte lumineuse
-     * où se lève la lune (clin d'œil à la Nuit de l'Info). Étoiles scintillantes en CSS
-     * interne au SVG, désactivées si $calme (préférence « aucune animation »).
-     */
+    /** Ciel nocturne animé du musée. */
     public static function hall(bool $calme = false): string
     {
-        $W = 800; $H = 640; $cx = 400; $vy = 352;
-        $rng = self::rng('galerie-2046');
-        $rooms = array_values(array_filter(Theme::ROOMS, fn($k) => $k !== 'nuit', ARRAY_FILTER_USE_KEY));
-
-        $o = sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" role="img" aria-label="La grande galerie du musée, la nuit">', $W, $H);
-        $o .= '<defs>'
-            . '<linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060D1A"/><stop offset=".55" stop-color="#132A4C"/><stop offset="1" stop-color="#1E3F6E"/></linearGradient>'
-            . '<linearGradient id="sol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A4A78"/><stop offset="1" stop-color="#0B1626"/></linearGradient>'
-            . sprintf('<radialGradient id="porte" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="%s"/><stop offset=".35" stop-color="%s" stop-opacity=".8"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient>', Theme::HALO, Theme::SODIUM, Theme::SODIUM)
-            . sprintf('<radialGradient id="flaque" cx=".5" cy="0" r=".6"><stop offset="0" stop-color="%s" stop-opacity=".45"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient>', Theme::SODIUM, Theme::SODIUM)
-            . '<filter id="flou" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>'
-            . '</defs>';
+        $rng = self::rng('aurore-2046');
+        $svg = <<<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" role="img" aria-label="Aurore boréale sous un ciel étoilé">
+<defs>
+  <radialGradient id="sky" cx=".72" cy=".64" r=".72">
+    <stop stop-color="#102D47"/><stop offset="1" stop-color="#050916"/>
+  </radialGradient>
+  <linearGradient id="ribbon" x2="1" y2=".25">
+    <stop stop-color="#7662F4" stop-opacity="0"/>
+    <stop offset=".36" stop-color="#7662F4" stop-opacity=".45"/>
+    <stop offset=".68" stop-color="#49F1CD"/>
+    <stop offset=".86" stop-color="#AAF5F1" stop-opacity=".65"/>
+    <stop offset="1" stop-color="#49F1CD" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="trail" x1="1" x2="0">
+    <stop stop-color="#A3D5FF" stop-opacity="0"/>
+    <stop offset="1" stop-color="#F6FCFF"/>
+  </linearGradient>
+  <filter id="glow" x="-20%" y="-50%" width="140%" height="200%">
+    <feGaussianBlur stdDeviation="20"/>
+  </filter>
+</defs>
+<rect width="1200" height="720" fill="url(#sky)"/>
+SVG;
         if (!$calme) {
-            $o .= '<style>.t{animation:t 4s ease-in-out infinite}@keyframes t{50%{opacity:.15}}@media (prefers-reduced-motion:reduce){.t{animation:none}}</style>';
+            $svg .= <<<'SVG'
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .star { animation: shimmer 7s ease-in-out infinite; }
+    .aurora { animation: drift 18s ease-in-out infinite; }
+    .aurora--back { animation: drift-back 25s ease-in-out infinite; }
+    .curtain { animation: glow 9s ease-in-out infinite alternate; }
+    .aurora-sweep { animation: sweep 7s linear infinite; }
+    .meteor { animation: cross-sky 9s infinite; }
+    .meteor--late { animation-delay: -4.5s; }
+  }
+  @keyframes shimmer {
+    35% { opacity: .18; }
+    65% { opacity: .9; }
+  }
+  @keyframes drift {
+    33% { transform: translate(-22px, -30px) skewY(3deg); }
+    67% { transform: translate(16px, 14px) skewY(-2deg); }
+  }
+  @keyframes drift-back {
+    33% { transform: translate(42px, 16px) skewY(-4deg); }
+    67% { transform: translate(-25px, -19px) skewY(2deg); }
+  }
+  @keyframes glow {
+    from { opacity: .56; }
+    to { opacity: .95; }
+  }
+  @keyframes sweep {
+    0% { stroke-dashoffset: 18; opacity: 0; }
+    18% { opacity: .8; }
+    72%, 100% { stroke-dashoffset: -105; opacity: 0; }
+  }
+  @keyframes cross-sky {
+    0% { transform: translate(85px, -50px); opacity: 0; animation-timing-function: cubic-bezier(.18, .52, .4, 1); }
+    2% { opacity: .95; }
+    8%, 100% { transform: translate(-250px, 147px); opacity: 0; }
+  }
+</style>
+SVG;
         }
 
-        // Ciel et étoiles
-        $o .= sprintf('<rect width="%d" height="%d" fill="url(#ciel)"/>', $W, $H);
-        for ($i = 0; $i < 120; $i++) {
-            $o .= sprintf('<circle class="t" style="animation-delay:-%.1fs" cx="%.1f" cy="%.1f" r="%.2f" fill="#E8ECF7" opacity="%.2f"/>',
-                $rng() * 4, $rng() * $W, $rng() * $vy * 0.95, $rng() * 1.3 + .3, $rng() * .6 + .3);
+        for ($i = 0; $i < 150; $i++) {
+            $svg .= sprintf('<circle class="star" style="animation-delay:-%.2fs" cx="%.1f" cy="%.1f" r="%.2f" fill="#E2F2FF" opacity="%.2f"/>',
+                $rng() * 7, $rng() * 1200, $rng() * 720, .45 + $rng() * 1.2, .25 + $rng() * .65);
         }
 
-        // Sol miroir et lignes de fuite
-        $o .= sprintf('<rect y="%d" width="%d" height="%d" fill="url(#sol)"/>', $vy, $W, $H - $vy);
-        for ($x = -800; $x <= 1600; $x += 110) {
-            $o .= sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#E8ECF7" stroke-opacity=".09"/>', $cx, $vy, $x, $H);
-        }
-        for ($k = 1; $k <= 8; $k++) {
-            $y = $vy + ($H - $vy) * (1 - 0.72 ** $k);
-            $o .= sprintf('<line x1="0" y1="%.1f" x2="%d" y2="%.1f" stroke="#E8ECF7" stroke-opacity="%.2f"/>', $y, $W, $y, 0.04 + $k * 0.008);
-        }
-
-        // Porte lumineuse au point de fuite, lune qui se lève
-        $o .= sprintf('<ellipse cx="%d" cy="%d" rx="160" ry="120" fill="url(#porte)" opacity=".55"/>', $cx, $vy - 30);
-        // la lune se lève au bout de la galerie, encadrée par la dernière arche
-        $o .= sprintf('<circle cx="%d" cy="%d" r="13" fill="%s"/><circle cx="%d" cy="%d" r="11" fill="#2A4A78"/>', $cx, $vy - 16, Theme::HALO, $cx + 6, $vy - 20);
-        $o .= sprintf('<ellipse cx="%d" cy="%d" rx="220" ry="70" fill="url(#flaque)"/>', $cx, $vy + 4);
-
-        // Arches de la plus lointaine à la plus proche, avec socles éclairés
-        for ($i = 7; $i >= 0; $i--) {
-            $s = 0.74 ** $i;
-            $base = $vy + ($H - $vy + 20) * $s;
-            $hgt = 560 * $s; $wid = 600 * $s; $sw = max(2, 34 * $s);
-            $top = $base - $hgt; $r = $wid / 2;
-            $d = sprintf('M%.1f %.1f V%.1f A%.1f %.1f 0 0 1 %.1f %.1f V%.1f', $cx - $r, $base, $top + $r, $r, $r, $cx + $r, $top + $r, $base);
-            $o .= sprintf('<path d="%s" fill="none" stroke="#0A1424" stroke-width="%.1f"/>', $d, $sw);
-            $o .= sprintf('<path d="%s" fill="none" stroke="#9DC1EE" stroke-opacity="%.2f" stroke-width="%.1f" transform="translate(%.1f 0)"/>', $d, 0.35 - $i * 0.03, max(.6, 2 * $s), -$sw * .35);
-
-            // une œuvre exposée sur un socle, entre deux arches, alternativement à gauche et à droite
-            if ($i > 0 && $i < 7) {
-                $side = $i % 2 ? -1 : 1;
-                $px = $cx + $side * $r * 0.62; $ph = 70 * $s; $pw = 26 * $s;
-                [$col] = $rooms[$i % count($rooms)];
-                $o .= sprintf('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="%s" opacity=".35" filter="url(#flou)"/>', $px, $base - 2, $pw * 2.2, $pw * .5, Theme::SODIUM);
-                $o .= sprintf('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="#0A1424" stroke="#9DC1EE" stroke-opacity=".25"/>', $px - $pw / 2, $base - $ph, $pw, $ph);
-                $o .= sprintf('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s" stroke="%s" stroke-width="%.1f"/>', $px, $base - $ph - 12 * $s, 11 * $s, $col, Theme::SODIUM, max(.8, 2 * $s));
-            }
+        $svg .= <<<'SVG'
+<g transform="translate(20 150) scale(1 .77)" opacity=".6">
+  <g class="aurora aurora--back" fill="none" stroke="url(#ribbon)">
+    <path d="M-140 390 C130 110 360 600 660 388 S1000 118 1320 197" stroke-width="85" filter="url(#glow)"/>
+    <path d="M-140 390 C130 110 360 600 660 388 S1000 118 1320 197" stroke-width="2"/>
+  </g>
+</g>
+<g class="aurora" fill="none" stroke="url(#ribbon)">
+  <path d="M-120 490 C180 150 360 600 700 350 S980 180 1320 75" stroke-width="94" class="curtain" opacity=".65" filter="url(#glow)"/>
+SVG;
+        for ($i = 0; $i < 22; $i++) {
+            $offset = $i * 5;
+            $svg .= sprintf('<path d="M-120 %d C180 %d 360 %d 700 %d S980 %d 1320 %d" stroke-width="1.3" opacity="%.2f"/>',
+                490 + $offset, 150 + $offset, 600 - $offset, 350 + $offset, 180 + $offset, 75 + $offset,
+                .64 - $i * .024);
         }
 
-        return $o . '</svg>';
+        return $svg . <<<'SVG'
+  <path class="aurora-sweep" d="M-120 518 C180 178 360 572 700 378 S980 208 1320 103" pathLength="100" stroke="#B9FFF2" stroke-width="3" stroke-dasharray="18 100" stroke-linecap="round" opacity="0"/>
+</g>
+<g opacity="0" class="meteor">
+  <path d="M1040 90 L960 137" stroke="url(#trail)" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="960" cy="137" r="1.8" fill="#F6FCFF"/>
+</g>
+<g opacity="0" class="meteor meteor--late">
+  <path d="M800 205 L733 244" stroke="url(#trail)" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="733" cy="244" r="1.4" fill="#F6FCFF"/>
+</g>
+</svg>
+SVG;
     }
 
     /** Éclaircit (>0) ou assombrit (<0) une couleur hexadécimale. */
