@@ -190,10 +190,11 @@ test('Une œuvre du futur a un trait de souvenir (pointillés)', function () {
 });
 test('Une œuvre ajoutée sans motif garde une image de salle', fn() => ok(str_starts_with(Svg::artwork('oeuvre-inconnue', 'climat', 2031), '<svg')));
 test('Quiz intégré : la question est numérotée', fn() => ok(str_contains(request('GET', '/')[1], 'Question ')));
-test('Quiz intégré : le panneau de clarté est retiré', function () {
+test('Quiz intégré : le bilan et la question sont affichés côte à côte', function () {
     $b = request('GET', '/')[1];
-    ok(str_contains($b, 'memo--quiz-only'), 'mise en page du quiz absente');
-    ok(!str_contains($b, 'de souvenirs encore nets'), 'ancien panneau de clarté encore affiché');
+    ok(str_contains($b, 'class="memo__state"'), 'panneau du bilan absent');
+    ok(str_contains($b, 'de souvenirs encore nets'), 'indicateur de clarté absent');
+    ok(str_contains($b, 'class="quiz"'), 'carte de question absente');
 });
 test('Quiz intégré : une bonne réponse affiche les félicitations et le bilan', function () {
     $previousScore = $_SESSION['quiz_score'] ?? null;
@@ -203,8 +204,9 @@ test('Quiz intégré : une bonne réponse affiche les félicitations et le bilan
         [$status, $b] = request('POST', '/', ['_csrf' => Csrf::token(), 'action' => 'quiz', 'qid' => $q['id'], 'choix' => $q['answer']]);
         eq($status, 200);
         ok(str_contains($b, 'Bravo, bonne réponse !'), 'félicitations absentes');
-        ok((bool) preg_match('/Bilan du quiz :<\/strong>\s*1 bonne réponse\s*sur 1 réponse\./', $b), 'bilan du quiz absent');
+        ok((bool) preg_match('/Votre score :\s*1 bonne réponse sur 1\./', $b), 'bilan du quiz absent');
         ok(str_contains($b, 'quiz__feedback--correct'), 'félicitations hors du style du quiz');
+        ok(strpos($b, 'quiz__feedback--correct') < strpos($b, 'class="quiz"'), 'félicitations hors du panneau de bilan');
     } finally {
         if ($previousScore === null) unset($_SESSION['quiz_score']);
         else $_SESSION['quiz_score'] = $previousScore;
@@ -220,8 +222,9 @@ test('Quiz intégré : une mauvaise réponse affiche la correction et le bilan',
         eq($status, 200);
         ok(str_contains($b, 'Pas tout à fait.'), 'message de correction absent');
         ok(str_contains($b, 'La bonne réponse était : « ' . e($q[$q['answer']]) . ' ».'), 'bonne réponse absente');
-        ok((bool) preg_match('/Bilan du quiz :<\/strong>\s*0 bonne réponse\s*sur 1 réponse\./', $b), 'bilan du quiz absent');
+        ok((bool) preg_match('/Votre score :\s*0 bonne réponse sur 1\./', $b), 'bilan du quiz absent');
         ok(str_contains($b, 'quiz__feedback--wrong'), 'correction hors du style du quiz');
+        ok(strpos($b, 'quiz__feedback--wrong') < strpos($b, 'class="quiz"'), 'correction hors du panneau de bilan');
     } finally {
         if ($previousScore === null) unset($_SESSION['quiz_score']);
         else $_SESSION['quiz_score'] = $previousScore;

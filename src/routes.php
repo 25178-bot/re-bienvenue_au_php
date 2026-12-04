@@ -62,6 +62,11 @@ return function (Router $r): void {
                 'num' => $quizIndex + 1,
                 'total' => count($quiz),
                 'score' => $_SESSION['quiz_score'] ?? [0, 0],
+                'elapsed' => Memory::elapsed(),
+                'clarity' => Memory::clarity(),
+                'in10' => Memory::clarityIn(600),
+                'in30' => Memory::clarityIn(1800),
+                'restored' => $_SESSION['restored'] ?? 0,
                 'feedback' => $quizFeedback,
             ],
         ]);

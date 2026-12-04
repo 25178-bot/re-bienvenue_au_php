@@ -511,9 +511,10 @@ input[type=radio], input[type=checkbox] { width: 1.15em; height: 1.15em; accent-
 .gauge { margin: 2rem 0; }
 .gauge__value { font-family: var(--serif); font-size: 4.5rem; line-height: 1; margin: 0; color: var(--sodium-ink); }
 .gauge__label { margin: 0; }
+.section--quiz { max-width: 840px; }
 .memo { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(1.5rem, 4vw, 3rem); align-items: start; margin-top: 2rem; }
-.memo--quiz-only { grid-template-columns: minmax(0, 26.5rem); justify-content: center; }
-@media (max-width: 860px) { .memo, .memo--quiz-only { grid-template-columns: 1fr; } }
+.memo--quiz { gap: 2rem; }
+@media (max-width: 860px) { .memo { grid-template-columns: 1fr; } }
 .memo__state { padding: 1.6rem; border-top: 4px solid var(--sodium); background: var(--card); border-radius: 2px; }
 .memo__forecast { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; margin: 1.2rem 0; padding: 1rem 0; border-block: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
 .memo__forecast dt { color: var(--muted); }
@@ -526,10 +527,9 @@ input[type=radio], input[type=checkbox] { width: 1.15em; height: 1.15em; accent-
 .quiz { padding: 1.6rem; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-s); }
 .quiz fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
 .quiz legend { font-family: var(--serif); font-size: 1.4rem; margin-bottom: .8rem; }
-.quiz__feedback, .quiz__summary { margin: 0 0 1rem; padding: .75rem 1rem; background: var(--paper); border-radius: var(--radius-s); }
-.quiz__feedback { border-left: 4px solid var(--ok); }
+.quiz__feedback { margin: 1rem 0; padding: .75rem 1rem; background: var(--paper); border-radius: var(--radius-s); border-left: 4px solid var(--ok); }
 .quiz__feedback--wrong { border-left-color: var(--bad); }
-.quiz__summary { border: 1px solid var(--rule); }
+.quiz__summary { margin: 1rem 0 0; }
 
 /* ------------------------------------------------------------------ Livre d'or */
 .book { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start; }
