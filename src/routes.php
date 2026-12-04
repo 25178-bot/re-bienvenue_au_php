@@ -57,10 +57,7 @@ return function (Router $r): void {
             'quizProgress' => $quizProgress,
             'guestbook' => ['entries' => Database::all('SELECT * FROM guestbook ORDER BY created_at DESC LIMIT 50'),
                 'old' => $guestbookOld, 'errors' => $guestbookErrors],
-            'souvenirs' => ['q' => $quiz[$quizIndex] ?? null, 'num' => $quizIndex + 1, 'total' => count($quiz),
-                'elapsed' => Memory::elapsed(), 'clarity' => Memory::clarity(), 'in10' => Memory::clarityIn(600),
-                'in30' => Memory::clarityIn(1800), 'restored' => $_SESSION['restored'] ?? 0,
-                'score' => $_SESSION['quiz_score'] ?? [0, 0]],
+            'souvenirs' => ['q' => $quiz[$quizIndex] ?? null, 'num' => $quizIndex + 1, 'total' => count($quiz)],
         ]);
     };
     $r->get('/', $renderHome);
@@ -109,7 +106,6 @@ return function (Router $r): void {
         if (input('choix') === $q['answer']) {
             $score[0]++;
             Memory::restore();
-            flash('Bonne réponse ! Vos souvenirs du futur redeviennent nets.', 'succes');
         } else {
             flash('Ce n\'était pas ça. La bonne réponse était : « ' . $q[$q['answer']] . ' ».', 'erreur');
         }

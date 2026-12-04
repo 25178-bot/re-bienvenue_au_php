@@ -7,7 +7,7 @@ Revenus d'un voyage en 2046, nous avons ouvert ce musée pour partager ce que no
 
 ## Ce qu'on peut faire dans le musée
 
-Le musée se parcourt depuis **une seule page publique** : les salles, le voyage dans le temps, le quiz, le guide et le livre d'or sont réunis sur l'accueil. Les anciennes pages publiques séparées et les fiches détaillées de salles et d'œuvres ne sont plus accessibles. Seuls l'accueil et l'espace conservateur restent des pages HTML; les illustrations SVG sont des ressources internes. Le bandeau indique l'avancement des questions traitées, tandis que la jauge du quiz mesure la clarté des souvenirs. Le site utilise le thème sombre par défaut. Le voyage reste à l'année sélectionnée jusqu'au clic sur **Lancer le voyage** ; il peut être arrêté puis repris au même endroit.
+Le musée se parcourt depuis **une seule page publique** : les salles, le voyage dans le temps, le quiz, le guide et le livre d'or sont réunis sur l'accueil. Les anciennes pages publiques séparées et les fiches détaillées de salles et d'œuvres ne sont plus accessibles. Seuls l'accueil et l'espace conservateur restent des pages HTML; les illustrations SVG sont des ressources internes. Le bandeau indique l'avancement des questions traitées; une bonne réponse restaure les souvenirs du futur dans tout le musée. Le site utilise le thème sombre par défaut. Le voyage reste à l'année sélectionnée jusqu'au clic sur **Lancer le voyage** ; il peut être arrêté puis repris au même endroit.
 
 | Espace | Ce qu'il fait |
 |---|---|

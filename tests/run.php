@@ -190,14 +190,16 @@ test('Une œuvre du futur a un trait de souvenir (pointillés)', function () {
 });
 test('Une œuvre ajoutée sans motif garde une image de salle', fn() => ok(str_starts_with(Svg::artwork('oeuvre-inconnue', 'climat', 2031), '<svg')));
 test('Quiz intégré : la question est numérotée', fn() => ok(str_contains(request('GET', '/')[1], 'Question ')));
-test('Souvenirs : après une bonne réponse, la page explique le 100 %', function () {
-    Memory::restore();
-    [, $b] = request('GET', '/');
-    ok(str_contains($b, 'vous venez de les restaurer'));
+test('Quiz intégré : le panneau de clarté est retiré', function () {
+    $b = request('GET', '/')[1];
+    ok(str_contains($b, 'memo--quiz-only'), 'mise en page du quiz absente');
+    ok(!str_contains($b, 'de souvenirs encore nets'), 'ancien panneau de clarté encore affiché');
 });
-test('Souvenirs : la page annonce le rythme d\'oubli', function () {
-    $_SESSION['memory_start'] = time() - 600;
-    ok(str_contains(request('GET', '/')[1], 'Dans 10 minutes'));
+test('Quiz intégré : une bonne réponse ne déclenche pas de bandeau', function () {
+    $q = Database::pdo()->query('SELECT id, answer FROM quiz LIMIT 1')->fetch();
+    [$status, $b] = request('POST', '/', ['_csrf' => Csrf::token(), 'action' => 'quiz', 'qid' => $q['id'], 'choix' => $q['answer']]);
+    eq($status, 200);
+    ok(!str_contains($b, 'Bonne réponse ! Vos souvenirs du futur redeviennent nets.'), 'bandeau de réussite encore affiché');
 });
 
 /* ---------- Task 4 : conservateur ---------- */
